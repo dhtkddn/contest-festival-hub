@@ -12,6 +12,8 @@ import {
 import { contestQueries } from '../entities/contest/queries'
 import { BookmarkButton } from '../features/bookmark/BookmarkButton'
 import { ExternalButton } from '../shared/ui/Button'
+import { track } from '../shared/analytics/track'
+import { useSeen } from '../shared/analytics/useSeen'
 import { Skeleton } from '../shared/ui/Skeleton'
 import { ErrorState, StateMessage } from '../shared/ui/StateMessage'
 import styles from './ContestDetailPage.module.css'
@@ -47,6 +49,7 @@ export function ContestDetailPage() {
 }
 
 function DetailView({ c }: { c: Detail }) {
+  const scheduleRef = useSeen<HTMLElement>(() => track('SCHEDULE_VIEW', { kind: 'contests' }))
   const year = useCurrentYear()
   const tone = deadlineTone(c.status, c.dDay)
   const primary = c.links.find((l) => l.primary) ?? c.links[0]
@@ -95,7 +98,7 @@ function DetailView({ c }: { c: Detail }) {
         {c.eligibilityRaw && <p className={styles.raw}>{c.eligibilityRaw}</p>}
       </section>
 
-      <section className={styles.section} aria-labelledby="schedule">
+      <section ref={scheduleRef} className={styles.section} aria-labelledby="schedule">
         <h2 id="schedule" className={styles.h2}>일정</h2>
         {c.schedules.length === 0 ? (
           <p className={styles.unknown}>{UNKNOWN}</p>

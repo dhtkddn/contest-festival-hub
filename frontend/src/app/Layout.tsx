@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router'
+import { useUsageTracking } from '../shared/analytics/useUsageTracking'
 import { APP_NAME } from '../shared/config/app'
 import styles from './Layout.module.css'
 
@@ -10,6 +11,7 @@ const TABS = [
 ] as const
 
 export function Layout() {
+  useUsageTracking()
   return (
     <div className={styles.shell}>
       <a href="#main" className={styles.skip}>본문으로 건너뛰기</a>
@@ -31,6 +33,11 @@ export function Layout() {
       <main id="main" className={styles.main}>
         <Outlet />
       </main>
+      <footer className={styles.footer}>
+        <Link to="/feedback">의견 보내기</Link>
+        <Link to="/terms">이용약관</Link>
+        <Link to="/privacy">개인정보 처리방침</Link>
+      </footer>
     </div>
   )
 }

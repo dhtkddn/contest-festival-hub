@@ -3,6 +3,7 @@ import { api, unwrap, type Schemas } from '../../shared/api/client'
 import { endSession, startSession, whenRefreshSettled } from '../../shared/auth/session'
 
 export type Me = Schemas['Me']
+export type NotificationSettings = Schemas['NotificationSettings']
 export type BookmarkType = 'contests' | 'festivals'
 
 /** 서버(AuthService.PASSWORD_MIN/MAX)와 같은 값 */
@@ -30,6 +31,11 @@ export const meQueries = {
     queryOptions({
       queryKey: ['me', 'bookmarks', 'festivals'],
       queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/me/bookmarks/festivals', { signal })),
+    }),
+  notificationSettings: () =>
+    queryOptions({
+      queryKey: ['me', 'notification-settings'],
+      queryFn: async ({ signal }) => unwrap(await api.GET('/api/v1/me/notification-settings', { signal })),
     }),
   calendar: (month: string) =>
     queryOptions({
@@ -66,8 +72,18 @@ export const meApi = {
     unwrap(await api.DELETE('/api/v1/me', { body: { password } }))
     endSession()
   },
+  saveNotificationSettings: async (body: NotificationSettings) =>
+    unwrap(await api.PUT('/api/v1/me/notification-settings', { body })),
   setBookmark: async (type: BookmarkType, id: number, on: boolean) => {
     const init = { params: { path: { type, id } } }
     unwrap(on ? await api.PUT('/api/v1/me/bookmarks/{type}/{id}', init) : await api.DELETE('/api/v1/me/bookmarks/{type}/{id}', init))
   },
 }
+
+/** 로그인 없이 쓰는 것: 메일의 수신 거부 링크, 의견 보내기. */
+export const publicApi = {
+  unsubscribe: async (token: string) => unwrap(await api.POST('/api/v1/notifications/unsubscribe', { body: { token } })),
+  sendFeedback: async (body: Schemas['FeedbackRequest']) => unwrap(await api.POST('/api/v1/feedback', { body })),
+}
+
+export const FEEDBACK_MAX = 500

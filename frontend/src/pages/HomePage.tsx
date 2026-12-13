@@ -5,6 +5,7 @@ import { ContestRow, ContestRowSkeleton } from '../entities/contest/ContestRow'
 import { EMPTY_FILTERS, SCHOOL_LEVELS, toSearchParams } from '../entities/contest/filters'
 import { SCHOOL_LEVEL_LABEL } from '../entities/contest/labels'
 import { contestQueries } from '../entities/contest/queries'
+import { track } from '../shared/analytics/track'
 import { useMyLevel } from '../entities/contest/useMyLevel'
 import { ToggleChip } from '../shared/ui/Chip'
 import { ErrorState, StateMessage } from '../shared/ui/StateMessage'
@@ -34,7 +35,7 @@ export function HomePage() {
         <div className={styles.levelChips}>
           <ToggleChip label="전체" selected={level == null} onToggle={() => setLevel(null)} />
           {SCHOOL_LEVELS.map((l) => (
-            <ToggleChip key={l} label={SCHOOL_LEVEL_LABEL[l]} selected={level === l} onToggle={() => setLevel(l)} />
+            <ToggleChip key={l} label={SCHOOL_LEVEL_LABEL[l]} selected={level === l} onToggle={() => { setLevel(l); track('SCHOOL_LEVEL_PICK', { level: l }) }} />
           ))}
         </div>
         <p className={styles.levelHint}>고른 학교급은 이 기기에만 저장돼요.</p>

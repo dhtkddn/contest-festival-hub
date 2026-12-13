@@ -1,9 +1,12 @@
 package kr.yeollimpyo.command;
 
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import kr.yeollimpyo.importer.ImportReport;
 import kr.yeollimpyo.importer.InitialDataImporter;
 import kr.yeollimpyo.importer.publicdata.PublicFestivalImporter;
+import kr.yeollimpyo.notification.application.DailyNotificationService;
 import kr.yeollimpyo.sample.SampleDataService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,9 +33,14 @@ class CommandRunner implements ApplicationRunner {
     private final SampleDataService samples;
     private final PublicFestivalImporter festivals;
     private final ConfigurableApplicationContext context;
+    private final DailyNotificationService notifications;
+    private final Clock clock;
 
     CommandRunner(Environment env, InitialDataImporter importer, SampleDataService samples,
-            PublicFestivalImporter festivals, ConfigurableApplicationContext context) {
+            PublicFestivalImporter festivals, ConfigurableApplicationContext context,
+            DailyNotificationService notifications, Clock clock) {
+        this.notifications = notifications;
+        this.clock = clock;
         this.env = env;
         this.importer = importer;
         this.samples = samples;
@@ -65,8 +73,11 @@ class CommandRunner implements ApplicationRunner {
                     }
                     log.info("공공데이터 축제 가져오기 완료: {}", festivals.importFile(Path.of(file)).summary());
                 }
-                default -> throw new IllegalArgumentException(
-                        "알 수 없는 명령: " + command + " (import-initial, import-festivals, generate-samples)");
+                // 9시 발송이 실패했을 때 손으로 다시 돌린다. 이미 보낸 건은 다시 가지 않고, 밤에는 돌려도 보내지 않는다
+                case "send-notifications" ->
+                        log.info("찜 알림 실행 결과: {}", notifications.run(LocalDateTime.now(clock)));
+                default -> throw new IllegalArgumentException("알 수 없는 명령: " + command
+                        + " (import-initial, import-festivals, generate-samples, send-notifications)");
             }
         } catch (RuntimeException e) {
             log.error("명령 실패: {}", command, e);
