@@ -31,6 +31,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     static final String REFRESH_COOKIE = "refresh_token";
+    /** 웹이 "로그인한 적 있음"을 알아보는 표시. 값에 비밀이 없어 스크립트가 읽어도 된다. 없으면 웹은 재발급을 부르지 않는다. */
+    static final String HINT_COOKIE = "session_hint";
     private static final String COOKIE_PATH = "/api/v1/auth";
 
     public record SignupRequest(
@@ -115,6 +117,7 @@ public class AuthController {
         }
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString())
+                .header(HttpHeaders.SET_COOKIE, hint("", Duration.ZERO).toString())
                 .build();
     }
 
@@ -135,6 +138,7 @@ public class AuthController {
     private ResponseEntity<TokenResponse> withCookie(Session session) {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie(session.refreshToken(), RefreshTokenStore.TTL).toString())
+                .header(HttpHeaders.SET_COOKIE, hint("1", RefreshTokenStore.TTL).toString())
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(new TokenResponse(session.accessToken(), session.expiresInSeconds()));
     }
@@ -145,6 +149,15 @@ public class AuthController {
                 .secure(props.auth().cookieSecure())
                 .sameSite("Strict")
                 .path(COOKIE_PATH)
+                .maxAge(maxAge)
+                .build();
+    }
+
+    private ResponseCookie hint(String value, Duration maxAge) {
+        return ResponseCookie.from(HINT_COOKIE, value)
+                .secure(props.auth().cookieSecure())
+                .sameSite("Strict")
+                .path("/")
                 .maxAge(maxAge)
                 .build();
     }

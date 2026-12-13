@@ -22,6 +22,17 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || globalThis.location?.origin
 /** 만료 직전의 토큰으로 요청하지 않도록 이만큼 일찍 바꾼다 */
 const REFRESH_MARGIN_MS = 30_000
 
+/** 로그인하면 서버가 심는 표시 쿠키(비밀 아님). 없으면 재발급을 불러 볼 필요가 없다. */
+const HINT_COOKIE = 'session_hint'
+
+function hasSessionHint(): boolean {
+  return typeof document !== 'undefined' && document.cookie.split('; ').some((c) => c.startsWith(`${HINT_COOKIE}=`))
+}
+
+function dropSessionHint() {
+  if (typeof document !== 'undefined') document.cookie = `${HINT_COOKIE}=; Max-Age=0; Path=/; SameSite=Strict`
+}
+
 let state: State = { status: 'loading', accessToken: null, expiresAt: 0 }
 const listeners = new Set<() => void>()
 let refreshing: Promise<boolean> | null = null
@@ -54,6 +65,7 @@ export function refreshSession(): Promise<boolean> {
         res = await postRefresh()
       }
       if (res.ok && accept((await res.json()) as TokenResponse)) return true
+      if (res.status === 401) dropSessionHint() // 끝난 세션이면 다음부터는 묻지 않는다
       // 401: 로그인한 적이 없거나 끝났다. 그 밖의 오류(서버·연결)여도 지금은 비회원 화면을 보여 준다
       set({ status: 'guest', accessToken: null, expiresAt: 0 })
       return false
@@ -73,12 +85,23 @@ export function startSession(body: TokenResponse) {
 }
 
 export function endSession() {
+  dropSessionHint()
   set({ status: 'guest', accessToken: null, expiresAt: 0 })
+}
+
+/** 앱을 열 때 한 번 부른다. 로그인한 적이 없는 기기면 서버에 묻지 않고 바로 비회원으로 둔다. */
+export function restoreSession(): Promise<boolean> {
+  if (state.status !== 'loading') return Promise.resolve(state.status === 'member')
+  if (!hasSessionHint()) {
+    set({ status: 'guest', accessToken: null, expiresAt: 0 })
+    return Promise.resolve(false)
+  }
+  return refreshSession()
 }
 
 /** 요청에 붙일 토큰. 곧 끝나면 먼저 새로 받는다. 비회원이면 null. */
 export async function freshAccessToken(): Promise<string | null> {
-  if (state.status === 'loading') await refreshSession()
+  if (state.status === 'loading') await restoreSession()
   if (state.status !== 'member') return null
   if (Date.now() > state.expiresAt - REFRESH_MARGIN_MS) await refreshSession()
   return state.accessToken

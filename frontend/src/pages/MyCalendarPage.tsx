@@ -42,8 +42,12 @@ function MyCalendar() {
   // 달을 바꾸는 동안 앞 달의 응답이 잠깐 남아 있을 수 있어 이 달 것만 쓴다
   const items = query.data?.month === month ? query.data.items : []
   const byDay = new Map<string, Item[]>()
+  // 긴 축제가 달력을 숫자로 뒤덮지 않게, 숫자는 시작하는 날(이어져 온 것은 1일)에만 적고 나머지 날은 줄로 표시한다
+  const startsOn = new Map<string, number>()
   for (const item of items) {
-    for (const d of daysInMonth(item, month)) byDay.set(d, [...(byDay.get(d) ?? []), item])
+    const days = daysInMonth(item, month)
+    for (const d of days) byDay.set(d, [...(byDay.get(d) ?? []), item])
+    if (days[0]) startsOn.set(days[0], (startsOn.get(days[0]) ?? 0) + 1)
   }
   const day = picked?.startsWith(month) ? picked : null
   const shown = day ? byDay.get(day) ?? [] : items
@@ -77,7 +81,9 @@ function MyCalendar() {
                   aria-pressed={day === date} aria-label={`${m}월 ${d}일, 일정 ${n}건`}
                   onClick={() => setPicked(day === date ? null : date)}>
                   <span className={cal.num}>{d}</span>
-                  {n > 0 && <span className={cal.count}>{n}건</span>}
+                  {startsOn.has(date)
+                    ? <span className={cal.count}>{startsOn.get(date)}건</span>
+                    : n > 0 && <span className={styles.ongoing} aria-hidden="true" />}
                 </button>
               )
             })}

@@ -156,6 +156,9 @@ class AuthIT {
         String setCookie = result.getResponse().getHeader("Set-Cookie");
         assertThat(setCookie).contains("refresh_token=").contains("HttpOnly").contains("Secure")
                 .contains("SameSite=Strict").contains("Path=/api/v1/auth");
+        // 웹이 읽는 표시 쿠키에는 비밀이 없고 스크립트가 읽을 수 있어야 한다
+        String hint = result.getResponse().getHeaders("Set-Cookie").get(1);
+        assertThat(hint).startsWith("session_hint=1;").contains("Path=/;").doesNotContain("HttpOnly");
     }
 
     @Test
@@ -208,6 +211,7 @@ class AuthIT {
 
         assertThat(out).hasStatus(204);
         assertThat(out.getResponse().getHeader("Set-Cookie")).contains("refresh_token=;").contains("Max-Age=0");
+        assertThat(out.getResponse().getHeaders("Set-Cookie").get(1)).contains("session_hint=;").contains("Max-Age=0");
         assertThat(refresh(login.refreshCookie())).hasStatus(401);
     }
 

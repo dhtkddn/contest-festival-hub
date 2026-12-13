@@ -167,6 +167,7 @@ describe('내 정보', () => {
 
   it('새로 고침 뒤에는 쿠키로 로그인 상태를 되찾는다', async () => {
     handler = (c) => c.path === '/api/v1/auth/refresh' ? { body: { accessToken: 'restored', expiresInSeconds: 900 } } : undefined
+    document.cookie = 'session_hint=1; Path=/'
     renderAt('/me', 'loading')
 
     expect(await screen.findByText('parent@example.org')).toBeInTheDocument()
@@ -188,6 +189,14 @@ describe('내 정보', () => {
       nickname: null, schoolLevel: 'ELEMENTARY', interestCategoryIds: [], interestRegionCodes: ['11'],
     })
     expect(localStorage.getItem('yeollimpyo.level')).toBe('ELEMENTARY')
+  })
+
+  it('로그인한 적이 없는 기기에서는 재발급을 묻지 않는다', async () => {
+    document.cookie = 'session_hint=; Max-Age=0; Path=/'
+    renderAt('/me', 'loading')
+
+    expect(await screen.findByText('찜과 내 달력을 쓰려면 로그인이 필요해요')).toBeInTheDocument()
+    expect(called('POST', '/api/v1/auth/refresh')).toHaveLength(0)
   })
 
   it('로그아웃하면 비회원 화면으로 돌아간다', async () => {
@@ -262,6 +271,9 @@ describe('내 달력', () => {
     // 달을 넘어온 일정은 1월에 걸친 날에만 놓인다
     expect(screen.getByRole('button', { name: '1월 2일, 일정 2건' })).toBeEnabled()
     expect(screen.getByRole('button', { name: '1월 4일, 일정 0건' })).toBeDisabled()
+    // 숫자는 시작하는 날(이어져 온 것은 1일)에만 적는다
+    expect(screen.getByRole('button', { name: '1월 1일, 일정 2건' })).toHaveTextContent('2건')
+    expect(screen.getByRole('button', { name: '1월 2일, 일정 2건' })).not.toHaveTextContent('건')
 
     await userEvent.click(screen.getByRole('button', { name: '1월 10일, 일정 1건' }))
     expect(screen.getByText('본선')).toBeInTheDocument()
