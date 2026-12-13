@@ -11,7 +11,7 @@
 
 ## 다음 세션의 첫 작업
 
-- 관문 A 답 반영(이름, 범위)
+- PR 1(0단계 문서)을 main에 합치기
 - 1단계: 저장소 뼈대(backend, frontend), 로컬 Compose(MySQL, Redis, Mailpit), CI(빌드, 테스트, gitleaks). writing-plans로 `docs/plans/01-skeleton.md` 먼저 작성
 
 ## 미확인
