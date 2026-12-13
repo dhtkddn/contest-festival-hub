@@ -1,0 +1,127 @@
+/* 목록 카드: 흰 카드 + 왼쪽 마감 표(ADR-0017 개정). 그림자 없이 바탕색 차이로만 구분한다 */
+.row {
+  background: var(--white);
+  border-radius: var(--radius-card);
+}
+
+.link {
+  display: grid;
+  grid-template-columns: var(--deadline-col) 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  text-decoration: none;
+}
+
+a.link:hover .title {
+  text-decoration: underline;
+}
+
+/* 마감 표: 달력 한 칸처럼 둥근 네모 안에 D-day, 그 아래 날짜 */
+.deadline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.dday {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 44px;
+  border-radius: var(--radius);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.word {
+  font-size: var(--text-sm);
+}
+
+.date {
+  font-size: var(--text-xs);
+  color: var(--gray-600);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.normal .dday {
+  color: var(--color-primary-strong);
+  background: var(--color-primary-weak);
+}
+
+.urgent .dday {
+  color: var(--color-urgent);
+  background: var(--color-urgent-weak);
+}
+
+.calm .dday {
+  color: var(--color-calm);
+  background: var(--color-calm-weak);
+}
+
+.muted .dday {
+  color: var(--gray-600);
+  background: var(--gray-50);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sample {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--gray-50);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--gray-600);
+  vertical-align: 2px;
+}
+
+.host {
+  font-size: var(--text-sm);
+  color: var(--gray-600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.prize {
+  font-weight: var(--weight-semibold);
+}
+
+.limit {
+  font-size: var(--text-sm);
+  color: var(--gray-600);
+}
+
+.limit strong {
+  margin-right: var(--space-1);
+  font-weight: var(--weight-semibold);
+  color: var(--gray-900);
+}

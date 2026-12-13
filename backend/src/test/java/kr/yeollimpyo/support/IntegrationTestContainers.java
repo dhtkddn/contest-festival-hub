@@ -13,7 +13,7 @@ public class IntegrationTestContainers {
     @Bean
     @ServiceConnection
     MySQLContainer mysql() {
-        return new MySQLContainer("mysql:8.4");
+        return new MySQLContainer("mysql:8.4").withEnv("TZ", "Asia/Seoul"); // Compose와 같은 시간대
     }
 
     @Bean
