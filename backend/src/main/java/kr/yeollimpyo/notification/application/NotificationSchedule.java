@@ -1,7 +1,9 @@
 package kr.yeollimpyo.notification.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import kr.yeollimpyo.common.schedule.ScheduleLock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Configuration;
@@ -20,14 +22,16 @@ public class NotificationSchedule {
 
     private final DailyNotificationService service;
     private final Clock clock;
+    private final ScheduleLock lock;
 
-    public NotificationSchedule(DailyNotificationService service, Clock clock) {
+    public NotificationSchedule(DailyNotificationService service, Clock clock, ScheduleLock lock) {
         this.service = service;
         this.clock = clock;
+        this.lock = lock;
     }
 
     @Scheduled(cron = "0 0 9 * * *", zone = "Asia/Seoul")
     public void sendDaily() {
-        service.run(LocalDateTime.now(clock));
+        lock.runOnce("daily-notifications", Duration.ofMinutes(30), () -> service.run(LocalDateTime.now(clock)));
     }
 }

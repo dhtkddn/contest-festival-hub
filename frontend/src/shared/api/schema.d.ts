@@ -1058,7 +1058,7 @@ export interface components {
         };
         Event: {
             /** @enum {string} */
-            type: "LIST_VIEW" | "FILTER_APPLY" | "DETAIL_VIEW" | "SCHEDULE_VIEW" | "OUTBOUND_CLICK" | "SCHOOL_LEVEL_PICK" | "NOTIFICATION_SETTING";
+            type: "LIST_VIEW" | "FILTER_APPLY" | "DETAIL_VIEW" | "SCHEDULE_VIEW" | "OUTBOUND_CLICK" | "SCHOOL_LEVEL_PICK" | "NOTIFICATION_SETTING" | "LANDING";
             props: {
                 [key: string]: string;
             } | null;
@@ -1441,6 +1441,18 @@ export interface components {
             /** Format: int64 */
             deadLinks: number;
             usageEvents7d: {
+                [key: string]: number;
+            };
+            /** Format: int64 */
+            visitors7d: number;
+            /** Format: int64 */
+            visitorsTotal: number;
+            /** Format: int64 */
+            notificationClicks7d: number;
+            landingsBySource7d: {
+                [key: string]: number;
+            };
+            feedbackByStatus: {
                 [key: string]: number;
             };
         };

@@ -35,6 +35,10 @@ dependencies {
     annotationProcessor("jakarta.persistence:jakarta.persistence-api")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
     runtimeOnly("com.mysql:mysql-connector-j")
+    // 운영 수치를 Prometheus가 읽어 가게 한다. 주소는 MANAGEMENT_EXPOSE로 켤 때만 열린다(ADR-0026)
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")
+    // 오류 수집. SENTRY_DSN이 없으면 아무것도 보내지 않는다
+    implementation("io.sentry:sentry-spring-boot-4-starter:8.68.0")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

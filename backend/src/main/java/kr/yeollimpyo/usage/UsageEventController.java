@@ -52,7 +52,9 @@ public class UsageEventController {
         /** 첫 방문에서 학교급을 고름. props: level */
         SCHOOL_LEVEL_PICK,
         /** 알림 설정을 바꿈. props: email(on|off), push(on|off) */
-        NOTIFICATION_SETTING
+        NOTIFICATION_SETTING,
+        /** 서비스에 들어옴. props: source(링크의 utm_source. 없으면 none), medium(있을 때만) */
+        LANDING
     }
 
     public record Event(@NotNull Type type, @Nullable @Size(max = MAX_PROPS) Map<String, String> props) {}

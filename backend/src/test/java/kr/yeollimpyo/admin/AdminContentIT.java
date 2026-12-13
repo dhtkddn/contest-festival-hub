@@ -57,6 +57,7 @@ class AdminContentIT {
         jdbc.sql("DELETE FROM contest").update();
         jdbc.sql("DELETE FROM festival").update();
         jdbc.sql("DELETE FROM feedback").update();
+        jdbc.sql("DELETE FROM usage_event").update();
         jdbc.sql("DELETE FROM category WHERE parent_id IS NOT NULL").update();
         jdbc.sql("DELETE FROM category").update();
         jdbc.sql("INSERT INTO category (parent_id, code, name, sort_order) VALUES (NULL, 'T1', '시험 대분류', 1)").update();
@@ -294,6 +295,35 @@ class AdminContentIT {
         JsonNode stats = admin.body(get("/api/v1/admin/stats"));
         assertThat(stats.get("newFeedback").asLong()).isZero();
         assertThat(stats.get("members").asLong()).isZero();
+    }
+
+    @Test
+    void statsCountVisitorsNotificationClicksAndHandledFeedback() {
+        String a = "11111111-1111-4111-8111-111111111111";
+        String b = "22222222-2222-4222-8222-222222222222";
+        // 같은 사람이 두 번 와도 방문자는 한 명. 8일 전 기록은 7일 수치에 들지 않는다
+        usage(a, "LANDING", "{\"source\":\"notify\",\"medium\":\"email\"}", 1);
+        usage(a, "LIST_VIEW", null, 1);
+        usage(b, "LANDING", "{\"source\":\"everytime\"}", 2);
+        usage(b, "LANDING", "{\"source\":\"notify\",\"medium\":\"push\"}", 8);
+        jdbc.sql("INSERT INTO feedback (message, status, created_at) VALUES ('가', 'DONE', NOW(6)), ('나', 'DONE', NOW(6)), "
+                + "('다', 'REJECTED', NOW(6)), ('라', 'NEW', NOW(6))").update();
+
+        JsonNode stats = admin.body(get("/api/v1/admin/stats"));
+
+        assertThat(stats.get("visitors7d").asLong()).isEqualTo(2);
+        assertThat(stats.get("visitorsTotal").asLong()).isEqualTo(2);
+        assertThat(stats.get("notificationClicks7d").asLong()).isEqualTo(1);
+        assertThat(stats.get("landingsBySource7d").get("notify").asLong()).isEqualTo(1);
+        assertThat(stats.get("landingsBySource7d").get("everytime").asLong()).isEqualTo(1);
+        assertThat(stats.get("feedbackByStatus").get("DONE").asLong()).isEqualTo(2);
+        assertThat(stats.get("feedbackByStatus").get("REJECTED").asLong()).isEqualTo(1);
+        assertThat(stats.get("feedbackByStatus").get("NEW").asLong()).isEqualTo(1);
+    }
+
+    void usage(String anonId, String type, String props, int daysAgo) {
+        jdbc.sql("INSERT INTO usage_event (anon_id, type, props, at) VALUES (?, ?, ?, ?)")
+                .params(anonId, type, props, java.time.LocalDateTime.now(clock).minusDays(daysAgo)).update();
     }
 
     MvcTestResult get(String uri) {

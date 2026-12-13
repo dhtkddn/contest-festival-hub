@@ -105,7 +105,7 @@ class DailyNotificationServiceTest {
     void aPushAboutOneContestOpensThatContest() {
         RecordingPush push = runWithPush(List.of(tomorrow(1, "a@example.org")));
 
-        assertThat(push.links).containsExactly("/contests/10"); // 브리프 10절: 알림을 누르면 해당 공모전 상세로
+        assertThat(push.links).containsExactly("/contests/10?utm_source=notify&utm_medium=push"); // 브리프 10절: 알림을 누르면 해당 공모전 상세로
     }
 
     @Test
@@ -115,6 +115,6 @@ class DailyNotificationServiceTest {
 
         RecordingPush push = runWithPush(List.of(tomorrow(1, "a@example.org"), other));
 
-        assertThat(push.links).containsExactly("/me/calendar"); // 한 화면으로 정할 수 없으면 내 달력
+        assertThat(push.links).containsExactly("/me/calendar?utm_source=notify&utm_medium=push"); // 한 화면으로 정할 수 없으면 내 달력
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outboundEvent, routeEvent } from './routeEvents'
+import { landingEvent, outboundEvent, routeEvent } from './routeEvents'
 
 const at = (pathname: string, search = '') => ({ pathname, search })
 
@@ -36,5 +36,37 @@ describe('outboundEvent', () => {
   it('어느 종류의 상세에서 나갔는지만 남긴다', () => {
     expect(outboundEvent('/contests/3')).toEqual({ type: 'OUTBOUND_CLICK', props: { kind: 'contests' } })
     expect(outboundEvent('/me')).toEqual({ type: 'OUTBOUND_CLICK', props: { kind: 'other' } })
+  })
+})
+
+describe('landingEvent', () => {
+  it('처음 들어오면 어디서 왔는지 남긴다. 표시가 없으면 none', () => {
+    expect(landingEvent(undefined, at('/', '?utm_source=everytime&utm_medium=post'))).toEqual({
+      type: 'LANDING', props: { source: 'everytime', medium: 'post' },
+    })
+    expect(landingEvent(undefined, at('/contests'))).toEqual({ type: 'LANDING', props: { source: 'none' } })
+  })
+
+  it('화면을 옮겨 다니는 동안에는 다시 남기지 않는다', () => {
+    expect(landingEvent(at('/'), at('/contests'))).toBeUndefined()
+    expect(landingEvent(at('/', '?utm_source=a'), at('/contests', '?utm_source=a'))).toBeUndefined()
+  })
+
+  it('앱에서 알림을 눌러 들어오면 새로 남긴다', () => {
+    expect(landingEvent(at('/'), at('/contests/3', '?utm_source=notify&utm_medium=push'))).toEqual({
+      type: 'LANDING', props: { source: 'notify', medium: 'push' },
+    })
+  })
+
+  it('정해진 글자가 아니면 other로 남긴다(아무 글이나 쌓이지 않게)', () => {
+    expect(landingEvent(undefined, at('/', '?utm_source=<script>'))?.props.source).toBe('other')
+    expect(landingEvent(undefined, at('/', `?utm_source=${'a'.repeat(31)}`))?.props.source).toBe('other')
+    expect(landingEvent(undefined, at('/', '?utm_source=Naver_Cafe-1'))?.props.source).toBe('naver_cafe-1')
+  })
+})
+
+describe('들어온 곳 표시와 필터', () => {
+  it('utm 값은 필터 변경으로 세지 않는다', () => {
+    expect(routeEvent(at('/contests'), at('/contests', '?utm_source=a'))).toBeUndefined()
   })
 })

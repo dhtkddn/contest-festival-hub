@@ -17,6 +17,8 @@ let handler: (call: Call) => Reply = () => undefined
 const stats: Schemas['Stats'] = {
   members: 12, verifiedMembers: 9, bookmarks: 30, openContests: 4, upcomingFestivals: 6, hiddenContests: 1, hiddenFestivals: 0,
   newFeedback: 2, notificationsSent7d: 5, notificationsFailed7d: 0, deadLinks: 3, usageEvents7d: { DETAIL_VIEW: 40 },
+  visitors7d: 21, visitorsTotal: 34, notificationClicks7d: 2, landingsBySource7d: { notify: 2, everytime: 7, none: 12 },
+  feedbackByStatus: { NEW: 2, DONE: 1 },
 }
 const row: Schemas['Row'] = {
   id: 5, title: 'AI 활용 공모전', sub: '과기부', date: '2026-12-20', hidden: false, sample: false, updatedAt: '2026-12-13T09:00:00',
@@ -115,6 +117,11 @@ describe('관리자 화면', () => {
     await screen.findByRole('heading', { name: '현황' })
     expect(within(screen.getByRole('main')).getByRole('link', { name: '죽은 링크' }).closest('div')).toHaveTextContent('3')
     expect(screen.getByText('상세 보기').closest('div')).toHaveTextContent('40')
+    expect(screen.getByText('최근 7일 방문자').closest('div')).toHaveTextContent('21')
+    expect(screen.getByText('최근 7일 알림 눌러 들어옴').closest('div')).toHaveTextContent('2')
+    expect(screen.getByText('반영 완료').closest('div')).toHaveTextContent('1')
+    expect(screen.getByText('반영 안 함').closest('div')).toHaveTextContent('0')
+    expect(screen.getByText('everytime').closest('div')).toHaveTextContent('7')
   })
 
   it('목록에서 숨기면 숨김 요청을 보내고 목록을 다시 읽는다', async () => {

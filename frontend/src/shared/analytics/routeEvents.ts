@@ -14,7 +14,7 @@ function changedKeys(before: string, after: string): string[] {
   const a = new URLSearchParams(before)
   const b = new URLSearchParams(after)
   const keys = new Set([...a.keys(), ...b.keys()])
-  return [...keys].filter((k) => a.getAll(k).join(',') !== b.getAll(k).join(',')).sort()
+  return [...keys].filter((k) => !k.startsWith('utm_') && a.getAll(k).join(',') !== b.getAll(k).join(',')).sort()
 }
 
 /** 화면 이동 한 번을 사용 기록으로 바꾼다. 기록할 것이 없으면 undefined. */
@@ -36,4 +36,27 @@ export function routeEvent(previous: Place | undefined, current: Place): Hit | u
 /** 바깥으로 나가는 링크를 눌렀을 때의 기록. 어느 사이트로 갔는지는 남기지 않는다. */
 export function outboundEvent(pathname: string): Hit {
   return { type: 'OUTBOUND_CLICK', props: { kind: detailKind(pathname) ?? 'other' } }
+}
+
+const TAG = /^[a-z0-9_-]{1,30}$/
+
+function tag(value: string | null): string | undefined {
+  if (value === null || value === '') return undefined
+  const lower = value.toLowerCase()
+  return TAG.test(lower) ? lower : 'other'
+}
+
+/**
+ * 서비스에 들어온 순간의 기록. 링크에 붙은 출처 표시(utm_source, utm_medium)만 남긴다(docs/launch-plan.md의 규칙).
+ * 처음 화면을 열 때 한 번, 그리고 앱에서 알림을 눌러 표시가 붙은 주소로 옮겨 올 때 남긴다.
+ */
+export function landingEvent(previous: Place | undefined, current: Place): Hit | undefined {
+  const now = new URLSearchParams(current.search)
+  const source = tag(now.get('utm_source'))
+  if (previous) {
+    const before = new URLSearchParams(previous.search).get('utm_source')
+    if (!source || before === now.get('utm_source')) return undefined
+  }
+  const medium = tag(now.get('utm_medium'))
+  return { type: 'LANDING', props: { source: source ?? 'none', ...(medium ? { medium } : {}) } }
 }

@@ -2298,7 +2298,7 @@
         "properties" : {
           "type" : {
             "type" : "string",
-            "enum" : [ "LIST_VIEW", "FILTER_APPLY", "DETAIL_VIEW", "SCHEDULE_VIEW", "OUTBOUND_CLICK", "SCHOOL_LEVEL_PICK", "NOTIFICATION_SETTING" ]
+            "enum" : [ "LIST_VIEW", "FILTER_APPLY", "DETAIL_VIEW", "SCHEDULE_VIEW", "OUTBOUND_CLICK", "SCHOOL_LEVEL_PICK", "NOTIFICATION_SETTING", "LANDING" ]
           },
           "props" : {
             "type" : [ "object", "null" ],
@@ -3374,9 +3374,35 @@
               "type" : "integer",
               "format" : "int64"
             }
+          },
+          "visitors7d" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "visitorsTotal" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notificationClicks7d" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "landingsBySource7d" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "feedbackByStatus" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
           }
         },
-        "required" : [ "bookmarks", "deadLinks", "hiddenContests", "hiddenFestivals", "members", "newFeedback", "notificationsFailed7d", "notificationsSent7d", "openContests", "upcomingFestivals", "usageEvents7d", "verifiedMembers" ]
+        "required" : [ "bookmarks", "deadLinks", "feedbackByStatus", "hiddenContests", "hiddenFestivals", "landingsBySource7d", "members", "newFeedback", "notificationClicks7d", "notificationsFailed7d", "notificationsSent7d", "openContests", "upcomingFestivals", "usageEvents7d", "verifiedMembers", "visitors7d", "visitorsTotal" ]
       },
       "DeadLink" : {
         "type" : "object",
