@@ -23,6 +23,8 @@ describe('periodRange', () => {
   it('직접 선택은 준 날짜 그대로. 시작이 없으면 오늘부터', () => {
     expect(periodRange({ period: 'custom', from: '2027-03-01', to: '2027-03-05' }, '2026-12-13')).toEqual({ from: '2027-03-01', to: '2027-03-05' })
     expect(periodRange({ period: 'custom', from: null, to: '2027-03-05' }, '2026-12-13')).toEqual({ from: '2026-12-13', to: '2027-03-05' })
+    // 끝 날짜만 있고 그 날이 이미 지났으면 시작이 끝보다 늦어지지 않게 그 날 하루로 본다
+    expect(periodRange({ period: 'custom', from: null, to: '2026-12-01' }, '2026-12-13')).toEqual({ from: '2026-12-01', to: '2026-12-01' })
   })
 })
 

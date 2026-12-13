@@ -57,7 +57,8 @@ export function periodRange(f: Pick<FestivalFilters, 'period' | 'from' | 'to'>, 
         to: iso(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 2, 0))),
       }
     case 'custom':
-      return { from: f.from ?? today, to: f.to }
+      // 시작이 비었으면 오늘부터. 끝이 이미 지난 날이면 서버가 거절하므로 그 날 하루로 맞춘다
+      return { from: f.from ?? (f.to && f.to < today ? f.to : today), to: f.to }
     default:
       return { from: today, to: null }
   }

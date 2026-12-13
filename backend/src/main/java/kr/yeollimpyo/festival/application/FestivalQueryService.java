@@ -30,8 +30,9 @@ public class FestivalQueryService {
     public static final int MAX_SIZE = 50;
     public static final int NEARBY_LIMIT = 50;
 
-    private static final double KM_PER_LAT_DEGREE = 111.32;
     private static final double EARTH_RADIUS_KM = 6371.0088;
+    /** 거리 계산과 같은 지구 반지름으로 구해야 상자가 반경보다 작아지지 않는다. */
+    private static final double KM_PER_LAT_DEGREE = EARTH_RADIUS_KM * Math.PI / 180;
 
     private final FestivalQueryRepository repository;
     private final RegionDirectory regions;
