@@ -1,0 +1,86 @@
+name: Deploy
+
+# main의 CI가 통과하면 이미지를 만들어 GHCR에 올리고, 서버에서 blue/green으로 바꾼다.
+# 저장소 Settings > Secrets and variables > Actions 에 아래가 있어야 돈다(docs/deploy.md 9번):
+#   Variables: DEPLOY_ENABLED=true, (선택) KAKAO_MAP_KEY
+#   Secrets:   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS
+# DEPLOY_ENABLED가 없으면 아무 일도 하지 않는다(서버를 만들기 전에도 CI가 빨갛게 되지 않게).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: image (build, push)
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # workflow_run으로 불렸을 때는 CI가 확인한 바로 그 커밋을 만든다
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - id: meta
+        run: |
+          sha="$(git rev-parse HEAD)"
+          repo="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/${repo}/api:${sha}" >> "$GITHUB_OUTPUT"
+          echo "latest=ghcr.io/${repo}/api:latest" >> "$GITHUB_OUTPUT"
+      - name: GHCR 로그인
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      # 서버가 arm64(Oracle A1)든 amd64든 같은 이름으로 받게 두 가지를 함께 올린다.
+      # 만드는 단계는 러너의 CPU에서 돌고 마지막 단계에는 RUN이 없어 에뮬레이션(QEMU)이 필요 없다.
+      - name: 이미지 만들어 올리기
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          LATEST: ${{ steps.meta.outputs.latest }}
+          # 브라우저에 그대로 실리는 값이라 Secrets가 아니라 Variables에 둔다(등록한 도메인에서만 동작한다)
+          VITE_KAKAO_MAP_KEY: ${{ vars.KAKAO_MAP_KEY }}
+        run: |
+          docker buildx create --use
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            --build-arg VITE_KAKAO_MAP_KEY \
+            --tag "$IMAGE" --tag "$LATEST" \
+            --push .
+
+  deploy:
+    name: deploy (blue/green)
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH 준비
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # 서버의 지문을 미리 받아 둔 값과 맞춰 본다(처음 보는 서버를 그냥 믿지 않는다)
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: 서버에서 배포
+        env:
+          IMAGE: ${{ needs.image.outputs.image }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.DEPLOY_USER }}
+        run: |
+          sha="${IMAGE##*:}"
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes "${USER_NAME}@${HOST}" \
+            "set -e; cd /opt/yeollimpyo/repo && git fetch -q origin && git checkout -q --detach '${sha}' && deploy/scripts/deploy.sh '${IMAGE}'"

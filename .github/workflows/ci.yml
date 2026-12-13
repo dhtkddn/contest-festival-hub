@@ -77,6 +77,26 @@ jobs:
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
 
+  image:
+    name: image (docker build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # 배포용 이미지가 만들어지는지만 본다(올리지 않는다). 올리는 일은 deploy.yml이 main에서 한다
+      - run: docker buildx build --tag yeollimpyo-api:ci --load .
+      - name: 이미지 안 확인 (root가 아닌 계정, 웹 파일, 실행 파일)
+        run: |
+          test "$(docker run --rm --entrypoint id yeollimpyo-api:ci -u)" = "10001"
+          docker run --rm --entrypoint test yeollimpyo-api:ci -f /app/web/index.html
+          docker run --rm --entrypoint test yeollimpyo-api:ci -f /app/app.jar
+      - name: 배포 스크립트 문법과 Compose 구성 확인
+        run: |
+          for f in deploy/scripts/*.sh; do bash -n "$f"; done
+          docker run --rm -v "$PWD/deploy/scripts:/mnt" -w /mnt --entrypoint sh koalaman/shellcheck-alpine:stable -c 'shellcheck -x -S warning *.sh'
+          mkdir -p /tmp/ylp
+          DOMAIN=example.org DB_PASSWORD=x DB_ROOT_PASSWORD=x AUTH_JWT_SECRET=x GRAFANA_ADMIN_PASSWORD=x YLP_HOME=/tmp/ylp \
+            docker compose -f deploy/compose/docker-compose.prod.yml --profile blue --profile green --profile tools config -q
+
   secrets:
     name: secret scan (gitleaks)
     runs-on: ubuntu-latest

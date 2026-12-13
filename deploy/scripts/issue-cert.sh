@@ -30,7 +30,8 @@ EMAIL="${1:-}"
 [ -n "$EMAIL" ] || die "쓰기: issue-cert.sh <알림 받을 이메일>  (만료 안내가 이 주소로 온다)"
 [ -f "$YLP_HOME/state/nginx/upstream.conf" ] || die "먼저 deploy.sh로 한 번 배포하세요(Nginx가 가리킬 곳이 있어야 합니다)."
 
-if [ ! -f "$LIVE/fullchain.pem" ]; then
+# 이미 받은 인증서가 있는지 본다. certbot이 만든 파일은 root만 읽을 수 있어 -f로는 "없다"로 보일 수 있으므로 링크 자체를 본다
+if [ ! -e "$LIVE/fullchain.pem" ] && [ ! -L "$LIVE/fullchain.pem" ]; then
   log "임시 인증서로 Nginx를 띄웁니다"
   self_signed 1
   touch "$LIVE/.temporary"
