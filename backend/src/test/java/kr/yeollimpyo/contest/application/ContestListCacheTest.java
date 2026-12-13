@@ -71,4 +71,26 @@ class ContestListCacheTest {
         var honest = new ContestSearch(null, null, null, null, null, false, 10, "x", Set.of());
         assertThat(ContestListCache.canonical(tricky)).isNotEqualTo(ContestListCache.canonical(honest));
     }
+
+    @Test
+    void aSearchWithFreeTextIsNeverCachedSoKeysCannotGrowWithoutLimit() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        var cache = new ContestListCache(redis, JsonMapper.builder().build(), new SimpleMeterRegistry(), true);
+        var withText = new ContestSearch(null, null, null, null, null, false, null, "로봇", Set.of());
+
+        assertThat(cache.firstPage(withText, ContestSort.DEADLINE, 20, NOW, () -> PAGE)).isEqualTo(PAGE);
+        assertThat(cache.count(withText, NOW, () -> 3L)).isEqualTo(3);
+
+        verifyNoInteractions(redis);
+    }
+
+    @Test
+    void aRepeatedFilterValueGivesTheSameKey() {
+        var once = new ContestSearch(List.of(kr.yeollimpyo.contest.domain.SchoolLevel.HIGH), List.of(1L), null, null, null,
+                false, null, null, Set.of());
+        var twice = new ContestSearch(List.of(kr.yeollimpyo.contest.domain.SchoolLevel.HIGH, kr.yeollimpyo.contest.domain.SchoolLevel.HIGH),
+                List.of(1L, 1L), null, null, null, false, null, null, Set.of());
+
+        assertThat(ContestListCache.canonical(twice)).isEqualTo(ContestListCache.canonical(once));
+    }
 }

@@ -73,6 +73,13 @@ public class LoadTestDataService {
                     + "VALUES (?, ?, ?, 'USER', ?, ?)", rows);
         }
 
+        // 알림을 모두 꺼 둔다. staging에서 아침 알림 작업이 시험 회원에게 메일을 보내려 들지 않게 한다
+        jdbc.sql("""
+                INSERT INTO notification_setting (member_id, push_enabled, email_enabled, d7, d3, d1, d0, festival_eve, updated_at)
+                SELECT m.id, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, ? FROM member m
+                WHERE m.email LIKE ? AND NOT EXISTS (SELECT 1 FROM notification_setting s WHERE s.member_id = m.id)""")
+                .param(now).param("load%" + EMAIL_DOMAIN).update();
+
         Random r = new Random(seed);
         int bookmarks = 0;
         List<Object[]> rows = new ArrayList<>(BATCH);

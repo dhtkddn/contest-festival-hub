@@ -54,6 +54,10 @@ class LoadTestDataIT {
         // .invalid는 실제로 메일이 갈 수 없는 주소다(RFC 2606). 이름에도 표시한다
         assertThat(count("SELECT COUNT(*) FROM member WHERE email LIKE '%@loadtest.invalid' "
                 + "AND (nickname NOT LIKE '[시험]%' OR email_verified_at IS NULL)")).isZero();
+        // 알림은 모두 꺼져 있다. 아침 알림 작업이 시험 회원에게 메일을 보내려 들지 않는다
+        assertThat(count("SELECT COUNT(*) FROM notification_setting s JOIN member m ON m.id = s.member_id "
+                + "WHERE m.email LIKE '%@loadtest.invalid' AND s.email_enabled = FALSE AND s.push_enabled = FALSE "
+                + "AND s.d7 = FALSE AND s.d3 = FALSE AND s.d1 = FALSE AND s.d0 = FALSE AND s.festival_eve = FALSE")).isEqualTo(30);
         // 찜은 견본 공모전에만 건다. 진짜 공모전의 찜 수를 부풀리지 않는다
         assertThat(count("SELECT COUNT(*) FROM bookmark b JOIN member m ON m.id = b.member_id "
                 + "JOIN contest c ON c.id = b.target_id WHERE m.email LIKE '%@loadtest.invalid' "

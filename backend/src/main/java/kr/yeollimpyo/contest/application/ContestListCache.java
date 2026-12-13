@@ -53,7 +53,7 @@ public class ContestListCache {
 
     /** 첫 쪽(커서 없음) 응답 전체. */
     public ContestPage firstPage(ContestSearch search, ContestSort sort, int size, Instant now, Supplier<ContestPage> load) {
-        if (!enabled) return load.get();
+        if (!enabled || !cacheable(search)) return load.get();
         String key = key("p", sort + "|" + size + "|" + canonical(search), now);
         String cached = read(key);
         if (cached != null) {
@@ -73,7 +73,7 @@ public class ContestListCache {
 
     /** 조건에 맞는 전체 건수. 다음 쪽을 넘길 때마다 다시 세지 않게 한다. */
     public long count(ContestSearch search, Instant now, LongSupplier load) {
-        if (!enabled) return load.getAsLong();
+        if (!enabled || !cacheable(search)) return load.getAsLong();
         String key = key("c", canonical(search), now);
         String cached = read(key);
         if (cached != null) {
@@ -143,6 +143,14 @@ public class ContestListCache {
         }
     }
 
+    /**
+     * 검색어가 있으면 캐시에 넣지 않는다. 검색어는 아무 글이나 될 수 있어 키가 끝없이 늘고(로그인 없이 부를 수 있는 API다),
+     * 같은 검색어가 1분 안에 다시 올 일도 드물다.
+     */
+    static boolean cacheable(ContestSearch s) {
+        return s.q() == null;
+    }
+
     /** 같은 조건이면 값의 순서가 달라도 같은 글이 된다. 검색어는 사용자가 쓴 글이라 길이와 함께 맨 끝에 붙인다. */
     static String canonical(ContestSearch s) {
         return "levels=" + sorted(s.levels()) + "|categories=" + sorted(s.categoryIds())
@@ -153,6 +161,6 @@ public class ContestListCache {
     }
 
     private static <T extends Comparable<T>> List<T> sorted(List<T> values) {
-        return values.stream().sorted().toList();
+        return values.stream().distinct().sorted().toList();
     }
 }
