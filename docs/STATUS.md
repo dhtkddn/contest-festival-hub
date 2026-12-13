@@ -1,6 +1,6 @@
 # 현재 상태
 
-- 현재 단계: **9단계 작업 끝, 관문 C에서 멈춤**(보고 `docs/gate-C-report.md`). 9단계의 완료 조건은 "공개 주소에서 동작 또는 USER_TODO 완성"이고, 서버에 접속할 수 없어 뒤쪽(USER_TODO 완성 + 로컬에서 전체 확인)으로 채웠다. **실제 서버 배포는 아직 한 번도 하지 않았다.** 7단계는 코드 완료, 실기기 확인 전(ADR-0024).
+- 현재 단계: **9단계 작업 끝, 관문 C에서 멈춤**(보고 `docs/reviews/gate-C-report.md`). 9단계의 완료 조건은 "공개 주소에서 동작 또는 USER_TODO 완성"이고, 서버에 접속할 수 없어 뒤쪽(USER_TODO 완성 + 로컬에서 전체 확인)으로 채웠다. **실제 서버 배포는 아직 한 번도 하지 않았다.** 7단계는 코드 완료, 실기기 확인 전(ADR-0024).
 - 진행률: 0~6, 8, 9단계 완료 + 7단계 기기 확인 대기. 관문 A(ADR-0014), 관문 B(ADR-0019) 통과. 서비스 이름 열림표
 - 다음: 사용자의 관문 C 답 → 실제 서버 배포(USER_TODO U11) → 1차 출시 → 10단계(2차 출시)
 - 마지막 갱신: 2026-12-14
@@ -8,7 +8,8 @@
 ## 이번 세션에서 끝낸 것 (확인한 방법)
 
 ### 9단계 (배포 준비, ADR-0026)
-- 앱: Prometheus 수치 주소(켤 때만), Sentry(DSN 있을 때만), Nginx 뒤에서 요청자 주소 읽기(켤 때만), 일정 겹침 방지 `ScheduleLock`(`ScheduleLockTest` 2개), 운영 수치 보강(방문자, 알림 눌러 들어온 수, 의견 상태별 수, 들어온 곳. `AdminContentIT` 1개 추가), 사용 기록 `LANDING`과 알림 링크의 출처 표시(웹 테스트 5개 추가).
+- 독립 리뷰(PR 11)에서 나온 것을 고치고 다시 돌렸다: 백엔드 테스트 261개 통과(실패 0), shellcheck 경고 0, 고친 스크립트로 교체 352건·되돌리기 304건 실패 0, 앱 서버 주소가 바뀌어도 Nginx가 따라감, 틀린 Nginx 설정은 미리 검사해 거절. 고친 목록은 ADR-0026 끝과 `study/09-deploy.md` 5절.
+- 앱: Prometheus 수치 주소(켤 때만), Sentry(DSN 있을 때만), Nginx 뒤에서 요청자 주소 읽기(켤 때만), 일정 겹침 방지 `ScheduleLock`(`ScheduleLockTest` 3개. 실패하면 잠금을 푼다), 운영 수치 보강(방문자, 알림 눌러 들어온 수, 의견 상태별 수, 들어온 곳. `AdminContentIT` 1개 추가), 사용 기록 `LANDING`과 알림 링크의 출처 표시(웹 테스트 5개 추가).
 - 이미지(`Dockerfile`: 웹과 API를 하나로, root 아닌 계정), 운영 Compose(`deploy/compose/docker-compose.prod.yml`), Nginx(HTTPS, 보안 헤더, `/api` 횟수 제한), Prometheus, Grafana 대시보드 8칸.
 - 스크립트(`deploy/scripts/`): `server-init.sh`, `issue-cert.sh`, `renew-cert.sh`, `deploy.sh`, `rollback.sh`, `backup.sh`, `restore.sh`, `app-command.sh`, `install-cron.sh`, `check-disk.sh`. shellcheck 경고 0.
 - **로컬에서 점검용 구성으로 실제로 돌린 것**: 첫 배포, blue → green 교체(교체 중 0.1초마다 부른 요청 276건 실패 0), 실패 세 가지(뜨자마자 죽는 이미지, 끝내 준비 안 되는 이미지, 바꾼 뒤 확인 실패)에서 앞 버전이 계속 응답(1,716건 실패 0), `rollback.sh`, 백업 → 확인용 DB 복구 → 지운 뒤 운영 DB 복구(행 수 일치, `docs/backup-restore-record.md`), 틀린 키 거절, 서버 명령으로 초기 데이터·견본 넣기, 가입 메일이 가짜 메일함에 https 링크로 도착, Prometheus 수집과 대시보드 식 16개, 속인 `X-Forwarded-For`가 횟수 제한을 못 피함, 실제 브라우저로 화면 9개(360px·1280px) 콘솔 오류 0.

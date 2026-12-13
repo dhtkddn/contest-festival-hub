@@ -44,19 +44,23 @@ sudo apt-get update && sudo apt-get install -y git
 sudo install -d -o "$USER" /opt/yeollimpyo
 git clone https://github.com/dhtkddn/contest-festival-hub.git /opt/yeollimpyo/repo
 sudo bash /opt/yeollimpyo/repo/deploy/scripts/server-init.sh deploy
+sudo chown -R deploy:deploy /opt/yeollimpyo/repo
 ```
 
-`server-init.sh`가 하는 일: 패키지 최신화와 자동 보안 업데이트, Docker·age·rclone·fail2ban 설치, 배포 계정 `deploy` 만들기(지금 계정의 SSH 공개 키를 복사), SSH를 키로만(비밀번호·root 로그인 끔), 방화벽(SSH, 80, 443만), 작은 서버면 스왑 2GB, 폴더 만들기.
+`server-init.sh`가 하는 일: 패키지 최신화와 자동 보안 업데이트, Docker·age·rclone·fail2ban 설치, 배포 계정 `deploy` 만들기(지금 계정의 SSH 공개 키를 복사), SSH를 키로만(비밀번호 로그인 끔), 방화벽(SSH, 80, 443만), 시간대를 서울로, 작은 서버면 스왑 2GB, 폴더 만들기.
+
+root 로그인은 이렇게 다룬다. `ubuntu` 같은 일반 계정에서 `sudo`로 돌렸으면 root 로그인을 끈다. root로 바로 들어가는 서버(일부 호스팅)에서 돌렸으면 끄지 않고 키로만 들어오게 둔다. 끄면 관리할 계정이 하나도 남지 않기 때문이다.
+
+`deploy` 계정에는 **sudo 권한을 주지 않는다**(Docker만 쓴다). 그래서 이 문서에서 `sudo`가 붙은 명령은 모두 처음 계정(`ubuntu`)에서 돌린다.
 
 **이 창을 닫기 전에** 새 창에서 `ssh deploy@<서버 IP>`가 되는지 확인한다. 안 되면 닫지 말고 원인을 찾는다.
 
 Oracle Cloud라면 콘솔에서도 열어야 한다: Networking > Virtual Cloud Networks > (내 VCN) > Security Lists > Default > Add Ingress Rules 에서 원본 `0.0.0.0/0`, TCP, 대상 포트 80과 443을 각각 더한다.
 
-이제부터는 `deploy` 계정으로 한다.
+이제부터는 `deploy` 계정으로 한다(`sudo`가 붙은 6번만 `ubuntu` 계정).
 
 ```bash
 ssh deploy@<서버 IP>
-sudo chown -R deploy:deploy /opt/yeollimpyo/repo   # 안 되면 ubuntu 계정에서 실행
 ```
 
 ## 2. 백업 암호화 키 만들기 (내 컴퓨터에서)
@@ -101,10 +105,32 @@ deploy/scripts/deploy.sh ghcr.io/dhtkddn/contest-festival-hub/api:<커밋 SHA>
 ## 6. 날마다 도는 일 등록
 
 ```bash
+# ubuntu 계정에서 (deploy 계정에는 sudo가 없다)
 sudo /opt/yeollimpyo/repo/deploy/scripts/install-cron.sh deploy
 ```
 
-03:30 DB 백업, 04:40 인증서 갱신 확인, 매시 디스크 확인(85% 넘으면 알림). 기록은 `/opt/yeollimpyo/state/*.log`.
+03:30 DB 백업, 04:40 인증서 갱신 확인, 매시 디스크 확인(85% 넘으면 알림). 시각은 서버 시간대를 따른다(`server-init.sh`가 서울로 맞춘다. `timedatectl`로 확인). 기록은 `/opt/yeollimpyo/state/*.log`.
+
+### 푸시 알림 키를 둘 때 (7단계의 Firebase 서비스 계정 키)
+
+앱 서버는 컨테이너 안에서 번호 10001인 계정으로 돈다. 키 파일을 그 계정이 읽을 수 있어야 한다. `secrets` 폴더는 `server-init.sh`가 묶음(group) 10001로 만들어 두므로 파일 권한만 맞추면 된다.
+
+```bash
+# deploy 계정에서. 파일을 /opt/yeollimpyo/secrets/fcm.json 으로 옮긴 뒤
+chmod 640 /opt/yeollimpyo/secrets/fcm.json
+ls -ln /opt/yeollimpyo/secrets      # 묶음 칸이 10001이면 된다
+nano /opt/yeollimpyo/.env           # FCM_CREDENTIALS_FILE=/run/secrets/ylp/fcm.json
+```
+
+### 배포가 아침 알림 시각과 겹쳤을 때
+
+찜 알림은 09:00에 한 번 돈다. 그 순간에 배포나 다시 시작이 겹쳐 일이 중간에 끊기면 그날 알림이 빠질 수 있다. 중간에 오류로 끝난 일은 잠금을 풀어 두므로 손으로 다시 돌리면 된다(이미 보낸 것은 다시 보내지 않는다).
+
+```bash
+deploy/scripts/app-command.sh send-notifications
+```
+
+되도록 09:00 앞뒤 10분에는 배포하지 않는다.
 
 ## 7. 백업을 서버 밖에도 두기
 
@@ -205,10 +231,13 @@ deploy/scripts/deploy.sh <이미지>
 |---|---|
 | 이미지 만들기(이미 만든 jar와 웹 파일을 끼워서) | 돌려 봄 |
 | 이미지 만들기(Dockerfile 안에서 처음부터) | CI의 `image (docker build)` 작업이 확인 |
-| 첫 배포, blue → green 교체, 같은 버전 다시 배포 | 돌려 봄(staging). 교체하는 동안 0.1초마다 부른 요청 276건 실패 0 |
+| 첫 배포, blue → green 교체, 같은 버전 다시 배포 | 돌려 봄(staging). 교체하는 동안 0.1초마다 부른 요청 실패 0(처음 276건, 리뷰 뒤 고친 스크립트로 다시 352건) |
 | 실패 때 자동 되돌리기: 뜨자마자 죽는 이미지, 끝내 준비되지 않는 이미지, 바꾼 뒤 확인 실패 | 돌려 봄. 세 경우 모두 앞 버전이 계속 응답(요청 1,716건 실패 0) |
-| `rollback.sh` | 돌려 봄 |
-| 백업 → 확인용 DB로 복구 → 운영 DB로 복구, 틀린 키 거절 | 돌려 봄(`backup-restore-record.md`) |
+| `rollback.sh` | 돌려 봄(되돌리는 동안에도 요청 304건 실패 0) |
+| 같은 버전을 다시 배포해도 되돌릴 버전이 남는지 | 돌려 봄 |
+| 앱 서버의 주소가 바뀌어도(다시 시작) Nginx가 따라가는지, 앱 서버가 없어도 Nginx가 뜨는지 | 돌려 봄. 주소가 바뀐 뒤 6초 안에 200, 앱 서버 없이 화면 200·API 502, 돌아오면 200 |
+| 틀린 Nginx 설정이 들어왔을 때 | 돌려 봄. 미리 검사해 거절하고 떠 있는 Nginx는 그대로 |
+| 백업 → 확인용 DB로 복구 → 운영 DB로 복구, 틀린 키 거절 | 돌려 봄(`backup-restore-record.md`). 운영 DB로 복구할 때는 먼저 지금 것을 백업하고, 틀린 키면 아무것도 건드리지 않는 것까지 |
 | 서버 명령(`import-initial`, `generate-samples`) | 돌려 봄. `create-admin`은 로컬 실행으로만 확인(6단계), 이 스크립트로는 안 돌려 봄 |
 | Nginx: HTTPS, 보안 헤더, 80 → 443, 모르는 이름 거절, `/actuator` 차단, 공유 미리보기, 속인 `X-Forwarded-For` 무시 | 돌려 봄. 실제 브라우저로 화면 9개, 콘솔 오류 0 |
 | Prometheus 수집, Grafana 대시보드의 식 16개 | 돌려 봄(값이 나옴). 5xx·429 비율은 그런 요청이 없어 값 없음 |
@@ -216,6 +245,8 @@ deploy/scripts/deploy.sh <이미지>
 | `server-init.sh` | 우분투 24.04 컨테이너에서 systemctl·ufw·docker 설치를 흉내로 바꿔 돌려 봄. **실제 서버에서는 안 돌려 봄**(Docker 설치, 방화벽, Oracle Cloud 분기) |
 | Let's Encrypt 발급·갱신 | **안 돌려 봄**. 임시 인증서로 띄우기, 확인용 주소 응답, 발급 실패 때 임시 인증서로 되돌아가기까지만 확인 |
 | GitHub Actions `deploy.yml`(GHCR 올리기, arm64 이미지, SSH 배포) | **안 돌려 봄** |
-| `install-cron.sh`, `check-disk.sh`, rclone 올리기, 웹훅 알림 | **안 돌려 봄**(문법 검사와 shellcheck만) |
+| `install-cron.sh`, `check-disk.sh`, rclone 올리기 | **안 돌려 봄**(문법 검사와 shellcheck만) |
+| 웹훅 알림 | 작업 환경 안의 받는 쪽으로 글이 깨지지 않고 가는 것만 확인(따옴표·역슬래시 포함). **실제 Discord·Slack 주소로는 안 보내 봄** |
+| 푸시 키 파일을 컨테이너 계정(10001)이 읽는지 | **안 돌려 봄**(권한 설정만 흉내 환경에서 확인) |
 | 카카오맵이 CSP 아래에서 뜨는지 | **안 돌려 봄**(이 환경에서 카카오에 닿지 못함) |
 | Sentry로 실제 오류가 가는지 | **안 돌려 봄**(DSN 없음). DSN 없이 뜨는 것만 확인 |

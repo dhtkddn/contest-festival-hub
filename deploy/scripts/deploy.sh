@@ -24,6 +24,8 @@ OLD_IMAGE="$( [ -n "$OLD" ] && image_of "$OLD" || true )"
 OLD_TAG="$( [ -n "$OLD_IMAGE" ] && web_tag "$OLD_IMAGE" || true )"
 TAG="$(web_tag "$IMAGE")"
 NEW_SLOT_BEFORE="$(image_of "$NEW")"
+# 되돌릴 때 쓸 웹 폴더(기록된 앞 버전의 것). 같은 버전을 다시 배포해도 지우지 않는다
+KEEP_TAG="$(web_tag "$(grep -E '^PREVIOUS_IMAGE=' "$YLP_HOME/state/previous.env" 2>/dev/null | cut -d= -f2- || true)")"
 HEALTH_TIMEOUT="${DEPLOY_HEALTH_TIMEOUT:-150}"
 log "배포 시작: $IMAGE → $NEW (지금: ${OLD:-없음})"
 
@@ -35,7 +37,8 @@ fi
 if [ ! -f "$YLP_HOME/web/$TAG/index.html" ]; then
   cid="$(docker create "$IMAGE")"
   rm -rf "$YLP_HOME/web/$TAG.tmp"
-  docker cp "$cid:/app/web" "$YLP_HOME/web/$TAG.tmp" && docker rm "$cid" >/dev/null
+  docker cp "$cid:/app/web" "$YLP_HOME/web/$TAG.tmp" || { docker rm "$cid" >/dev/null; die "이미지에서 웹 파일을 꺼내지 못했습니다."; }
+  docker rm "$cid" >/dev/null
   [ -f "$YLP_HOME/web/$TAG.tmp/index.html" ] || die "이미지에 웹 파일이 없습니다."
   chmod -R a+rX "$YLP_HOME/web/$TAG.tmp"
   mv "$YLP_HOME/web/$TAG.tmp" "$YLP_HOME/web/$TAG"
@@ -45,44 +48,46 @@ set_image "$NEW" "$IMAGE"
 compose up -d mysql redis
 compose --profile "$NEW" up -d --force-recreate "api-$NEW"
 
+SWITCHED=0
+FINISHED=0
 give_up() {
   local why="$1"
+  trap - ERR
+  # Nginx가 이미 새 쪽을 가리키고 있으면 먼저 앞 버전으로 돌린다(새 쪽을 내리기 전에)
+  if [ "$SWITCHED" = "1" ] && [ -n "$OLD" ]; then
+    point_nginx "$OLD" "$OLD_TAG" || log "Nginx를 앞 버전으로 돌리지 못했습니다. 손으로 확인하세요(docs/runbook.md)."
+  fi
   compose --profile "$NEW" logs --tail 80 "api-$NEW" > "$YLP_HOME/state/last-failed-deploy.log" 2>&1 || true
   compose --profile "$NEW" stop -t 10 "api-$NEW" >/dev/null 2>&1 || true
   compose --profile "$NEW" rm -f "api-$NEW" >/dev/null 2>&1 || true
-  if [ "$TAG" != "$OLD_TAG" ]; then rm -rf "$YLP_HOME/web/$TAG"; fi
+  if [ "$TAG" != "$OLD_TAG" ] && [ "$TAG" != "$KEEP_TAG" ]; then rm -rf "$YLP_HOME/web/$TAG"; fi
   # 쉬는 쪽의 이미지 기록을 배포 전으로 돌려 둔다(되돌리기 기록과 어긋나지 않게)
   if [ -n "$NEW_SLOT_BEFORE" ]; then set_image "$NEW" "$NEW_SLOT_BEFORE"; fi
   notify "열림표 배포 실패($why). 앞 버전(${OLD:-없음})을 그대로 씁니다. 기록: $YLP_HOME/state/last-failed-deploy.log"
   exit 1
 }
+# 아래에서 예상하지 못한 오류로 스크립트가 멈춰도 같은 길로 되돌린다(Nginx만 새 쪽을 가리킨 채 끝나지 않게)
+trap 'if [ "$FINISHED" = "0" ]; then give_up "예상하지 못한 오류(줄 $LINENO)"; fi' ERR
 
 log "새 버전이 준비되기를 기다립니다(최대 ${HEALTH_TIMEOUT}초)"
 wait_healthy "api-$NEW" "$HEALTH_TIMEOUT" || give_up "새 버전이 뜨지 않음"
 
-point_nginx "$NEW" "$TAG" || {
-  [ -n "$OLD" ] && point_nginx "$OLD" "$OLD_TAG" || true
-  give_up "Nginx 설정 오류"
-}
+SWITCHED=1
+point_nginx "$NEW" "$TAG" || give_up "Nginx 설정 오류"
 # 나머지(Nginx, Prometheus, Grafana, 점검용이면 가짜 메일함)를 띄운다. 이미 떠 있으면 그대로 둔다
 compose up -d
-# Nginx 설정 틀(templates)이 바뀌었으면 컨테이너를 다시 만든다(reload로는 틀을 다시 읽지 않는다. 1~2초 끊긴다)
-TEMPLATE_SUM="$(cat "$SCRIPTS_DIR"/../nginx/templates/* | sha256sum | cut -d' ' -f1)"
-if [ "$(cat "$YLP_HOME/state/nginx-template.sha" 2>/dev/null || true)" != "$TEMPLATE_SUM" ] \
-    || [ -z "$(compose ps --status running -q nginx 2>/dev/null)" ]; then
-  log "Nginx를 새 설정으로 다시 만듭니다"
-  compose up -d --force-recreate nginx
-fi
 wait_healthy nginx 60 || give_up "Nginx가 뜨지 않음"
-echo "$TEMPLATE_SUM" > "$YLP_HOME/state/nginx-template.sha"
 
-if ! check_through_nginx; then
-  if [ -n "$OLD" ]; then point_nginx "$OLD" "$OLD_TAG" || true; fi
-  give_up "바꾼 뒤 확인 실패"
-fi
+check_through_nginx || give_up "바꾼 뒤 확인 실패"
+FINISHED=1
+trap - ERR
 
 echo "$NEW" > "$YLP_HOME/state/active"
-{ echo "PREVIOUS_COLOR=${OLD}"; echo "PREVIOUS_IMAGE=${OLD_IMAGE}"; } > "$YLP_HOME/state/previous.env"
+# 같은 버전을 다시 배포한 것이면 "앞 버전" 기록을 그대로 둔다(되돌릴 곳을 잃지 않게)
+if [ "$IMAGE" != "$OLD_IMAGE" ]; then
+  { echo "PREVIOUS_COLOR=${OLD}"; echo "PREVIOUS_IMAGE=${OLD_IMAGE}"; } > "$YLP_HOME/state/previous.env"
+  KEEP_TAG="$OLD_TAG"
+fi
 printf '%s %s %s\n' "$(date '+%F %T')" "$NEW" "$IMAGE" >> "$YLP_HOME/state/deploy-history.log"
 
 if [ -n "$OLD" ]; then
@@ -90,10 +95,10 @@ if [ -n "$OLD" ]; then
   compose --profile "$OLD" stop -t 30 "api-$OLD" >/dev/null
 fi
 
-# 웹 폴더는 지금 것과 바로 앞 것만 둔다(되돌릴 때 필요하다). 날짜로 고르지 않는다: 꺼낸 파일의 날짜는 이미지 안의 것이라 믿을 수 없다
+# 웹 폴더는 지금 것과 되돌릴 때 쓸 것만 둔다(되돌릴 때 필요하다). 날짜로 고르지 않는다: 꺼낸 파일의 날짜는 이미지 안의 것이라 믿을 수 없다
 for dir in "$YLP_HOME"/web/*/; do
   name="$(basename "$dir")"
-  if [ "$name" != "$TAG" ] && [ "$name" != "$OLD_TAG" ]; then rm -rf "$dir"; fi
+  if [ "$name" != "$TAG" ] && [ "$name" != "$OLD_TAG" ] && [ "$name" != "$KEEP_TAG" ]; then rm -rf "$dir"; fi
 done
 # 정리한 뒤에도 손님이 오는 길이 멀쩡한지 한 번 더 본다
 check_through_nginx || notify "열림표 배포 뒤 확인 실패. 지금 바로 화면을 확인하세요(docs/runbook.md)."

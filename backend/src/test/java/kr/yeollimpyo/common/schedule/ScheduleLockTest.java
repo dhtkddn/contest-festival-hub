@@ -43,4 +43,17 @@ class ScheduleLockTest {
         assertThat(new ScheduleLock(redis).runOnce("notify", Duration.ofMinutes(30), runs::incrementAndGet)).isTrue();
         assertThat(runs).hasValue(1);
     }
+
+    @Test
+    void aFailedJobReleasesTheLockSoItCanBeRunAgain() {
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
+        ScheduleLock lock = new ScheduleLock(redis);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> lock.runOnce("notify", Duration.ofMinutes(30), () -> {
+            throw new IllegalStateException("메일 서버 오류");
+        })).isInstanceOf(IllegalStateException.class);
+
+        org.mockito.Mockito.verify(redis).delete("lock:schedule:notify");
+    }
 }

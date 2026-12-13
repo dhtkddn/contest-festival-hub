@@ -117,14 +117,14 @@ services:
 
   # 인증서 발급·갱신 때만 잠깐 돈다(issue-cert.sh, renew-cert.sh)
   certbot:
-    image: certbot/certbot:latest
+    image: certbot/certbot:v5.11.0
     profiles: ["tools"]
     volumes:
       - ${YLP_HOME:?}/letsencrypt:/etc/letsencrypt
       - ${YLP_HOME:?}/certbot-www:/var/www/certbot
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
@@ -138,7 +138,7 @@ services:
 
   # 밖에 열지 않는다. 내 컴퓨터에서 ssh -L 3000:127.0.0.1:3000 으로 본다(docs/deploy.md)
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.4.0
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_USER: admin

@@ -67,7 +67,7 @@ deploy/scripts/issue-cert.sh <내 이메일>
 # 5. 첫 배포: U20을 마치고 GitHub의 Actions > Deploy > Run workflow 를 누른다(이미지를 만들어 올리고 이 서버에 배포까지 한다)
 #    손으로 하려면: deploy/scripts/deploy.sh ghcr.io/dhtkddn/contest-festival-hub/api:<커밋 SHA>
 
-# 6. 날마다 도는 일(백업, 인증서 갱신, 디스크 확인)
+# 6. 날마다 도는 일(백업, 인증서 갱신, 디스크 확인). 이것만 처음 계정(ubuntu)에서 돌린다. deploy 계정에는 sudo가 없다
 sudo /opt/yeollimpyo/repo/deploy/scripts/install-cron.sh deploy
 
 # 7. 서버 밖 백업

@@ -56,7 +56,7 @@ docker inspect -f '{{.State.OOMKilled}} {{.RestartCount}}' yeollimpyo-api-$COLOR
 ```bash
 df -h /
 docker system df                                         # 이미지·컨테이너·볼륨이 쓰는 양
-sudo du -sh /var/lib/docker/volumes/* | sort -h | tail   # 어느 볼륨이 큰가
+docker system df -v | sed -n '/VOLUME NAME/,$p'           # 어느 볼륨이 큰가(deploy 계정에는 sudo가 없다)
 ```
 
 1. 안 쓰는 이미지를 지운다(가장 안전하고 효과가 크다): `docker image prune -a -f --filter "until=72h"`. 지금 떠 있는 이미지는 지워지지 않는다. 바로 앞 버전 이미지가 지워지면 `rollback.sh`가 다시 받아야 하므로, 되돌릴 일이 있을 것 같으면 먼저 되돌린다.
@@ -82,7 +82,7 @@ deploy/scripts/renew-cert.sh                 # 손으로 갱신
 ```
 
 - "connection refused"나 "unauthorized": 80 포트가 밖에서 닿는지(방화벽, Oracle Security List), 도메인의 A 레코드가 이 서버인지 본다. 확인: 내 컴퓨터에서 `curl -I http://<도메인>/.well-known/acme-challenge/x`가 404를 주면 길은 열려 있다(파일이 없어서 404일 뿐).
-- 그래도 안 되면 새로 받는다: `sudo rm -rf /opt/yeollimpyo/letsencrypt/live/<도메인> /opt/yeollimpyo/letsencrypt/archive/<도메인> /opt/yeollimpyo/letsencrypt/renewal/<도메인>.conf` 뒤 `deploy/scripts/issue-cert.sh <이메일>`. 같은 도메인은 일주일에 받을 수 있는 횟수가 정해져 있으니 되풀이하지 않는다.
+- 그래도 안 되면 새로 받는다: `docker run --rm -v /opt/yeollimpyo/letsencrypt:/etc/letsencrypt certbot/certbot:v5.11.0 delete --cert-name <도메인> --non-interactive` 뒤 `deploy/scripts/issue-cert.sh <이메일>`(인증서 폴더는 root 것이라 컨테이너로 지운다. 이 명령은 안 돌려 봤다). 같은 도메인은 일주일에 받을 수 있는 횟수가 정해져 있으니 되풀이하지 않는다.
 - 급하면(만료돼 손님이 경고를 보는 중) 발급이 될 때까지는 방법이 없다. 직접 만든 인증서는 똑같이 경고가 뜬다.
 
 ## 5. 잘못된 배포를 되돌릴 때

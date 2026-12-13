@@ -88,6 +88,16 @@ class FeedbackAndUsageIT {
     }
 
     @Test
+    void landingTagsAreAcceptedOnlyInTheAgreedShape() {
+        assertThat(post("/api/v1/events", Map.of("anonId", ANON, "events", List.of(
+                Map.of("type", "LANDING", "props", Map.of("source", "notify", "medium", "email")))))).hasStatus(204);
+        assertThat(post("/api/v1/events", Map.of("anonId", ANON, "events", List.of(
+                Map.of("type", "LANDING", "props", Map.of("source", "<script>alert(1)</script>")))))).hasStatus(400);
+        assertThat(post("/api/v1/events", Map.of("anonId", ANON, "events", List.of(
+                Map.of("type", "LANDING", "props", Map.of("source", "Friend")))))).hasStatus(400);
+    }
+
+    @Test
     void usageEventsRejectUnknownTypesBadIdsAndOversizedValues() {
         Map<String, Object> ok = Map.of("type", "DETAIL_VIEW");
         assertThat(post("/api/v1/events", Map.of("anonId", "member-42", "events", List.of(ok)))).hasStatus(400);
