@@ -19,6 +19,7 @@ import kr.yeollimpyo.importer.sheet.FestivalRowMapper;
 import kr.yeollimpyo.importer.sheet.RegionMatcher;
 import kr.yeollimpyo.importer.sheet.RegionRef;
 import kr.yeollimpyo.importer.sheet.ScheduleRow;
+import kr.yeollimpyo.importer.sheet.SheetFormatException;
 import kr.yeollimpyo.importer.sheet.ScheduleRowMapper;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
@@ -103,6 +104,65 @@ public class InitialDataImporter {
 
         return new ImportReport(categories, insertedContestIds.size(), contestsSkipped, schedules, festivals,
                 festivalsSkipped, warnings);
+    }
+
+    /**
+     * 관리자의 공모전 CSV 일괄 등록. 형식은 초기 데이터의 contests.csv와 같다.
+     * 한 행이라도 읽지 못하면 아무것도 넣지 않는다. dryRun이면 검사 결과만 돌려준다.
+     *
+     * @param applied 실제로 넣었는지
+     */
+    public record ContestCsvReport(int total, int added, int existing, List<String> warnings, List<String> errors,
+                                   boolean applied) {}
+
+    static final List<String> CONTEST_REQUIRED_COLUMNS = List.of("공모전 ID", "공모전명", "접수 마감", "주최");
+
+    @Transactional
+    public ContestCsvReport importContestCsv(String csv, boolean dryRun, String importedBy) {
+        List<Map<String, String>> raws;
+        try {
+            raws = parseCsv(csv);
+        } catch (SheetFormatException e) {
+            return new ContestCsvReport(0, 0, 0, List.of(), List.of(e.getMessage()), false);
+        }
+        if (raws.isEmpty()) {
+            return new ContestCsvReport(0, 0, 0, List.of(), List.of("넣을 행이 없습니다."), false);
+        }
+        List<String> missing = CONTEST_REQUIRED_COLUMNS.stream().filter(c -> !raws.getFirst().containsKey(c)).toList();
+        if (!missing.isEmpty()) {
+            return new ContestCsvReport(raws.size(), 0, 0, List.of(),
+                    List.of("공모전 CSV가 아닙니다. 없는 열: " + String.join(", ", missing)), false);
+        }
+        ContestRowMapper mapper = new ContestRowMapper(new RegionMatcher(loadRegions()));
+        Map<String, Long> categoryIdByName = loadSubCategoryIds();
+        List<String> warnings = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        Map<String, ContestRow> fresh = new java.util.LinkedHashMap<>();
+        int existing = 0;
+        for (int i = 0; i < raws.size(); i++) {
+            try {
+                ContestRow row = mapper.map(raws.get(i));
+                String key = "sheet:" + row.sheetId();
+                if (fresh.containsKey(key)) {
+                    errors.add((i + 2) + "행: 공모전 ID '" + row.sheetId() + "'가 파일 안에서 겹칩니다");
+                } else if (existsContest(key)) {
+                    existing++;
+                } else {
+                    fresh.put(key, row);
+                    warnings.addAll(row.warnings());
+                    row.categoryNames().stream().filter(n -> !categoryIdByName.containsKey(n))
+                            .forEach(n -> warnings.add(row.sheetId() + " 분야 '" + n + "'가 분류표에 없어 연결하지 않습니다"));
+                }
+            } catch (RuntimeException e) {
+                errors.add((i + 2) + "행: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+            }
+        }
+        boolean apply = !dryRun && errors.isEmpty();
+        if (apply) {
+            List<String> ignored = new ArrayList<>(); // 분야 경고는 위에서 이미 모았다
+            fresh.forEach((key, row) -> contestWriter.insert(key, row, categoryIdByName, false, ignored, importedBy));
+        }
+        return new ContestCsvReport(raws.size(), fresh.size(), existing, warnings, errors, apply);
     }
 
     // --- 분야 ---
@@ -207,7 +267,14 @@ public class InitialDataImporter {
 
     static List<Map<String, String>> readCsv(Path file) {
         try {
-            String content = Files.readString(file, StandardCharsets.UTF_8);
+            return parseCsv(Files.readString(file, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            throw new IllegalStateException("시트 파일을 읽지 못했습니다: " + file.toAbsolutePath(), e);
+        }
+    }
+
+    static List<Map<String, String>> parseCsv(String content) {
+        try {
             if (content.startsWith("﻿")) content = content.substring(1); // 엑셀이 붙이는 BOM
             CSVFormat format = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).get();
             List<Map<String, String>> rows = new ArrayList<>();
@@ -217,8 +284,8 @@ public class InitialDataImporter {
                 }
             }
             return rows;
-        } catch (IOException e) {
-            throw new IllegalStateException("시트 파일을 읽지 못했습니다: " + file.toAbsolutePath(), e);
+        } catch (IOException | IllegalArgumentException e) {
+            throw new SheetFormatException("CSV 형식이 올바르지 않습니다: " + e.getMessage());
         }
     }
 }

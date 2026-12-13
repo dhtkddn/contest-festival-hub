@@ -3,8 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#c2410c" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>열림표</title>
+    <!-- 상세 주소에서는 서버가 아래 두 표시 사이를 그 공모전·축제의 정보로 바꿔 준다(ADR-0006). 표시를 지우지 않는다. -->
+    <!--share-meta-->
+    <meta name="description" content="공모전과 축제를 한곳에서 마감일과 지역으로 찾아요." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="열림표" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="열림표: 공모전·축제 모아보기" />
+    <meta property="og:description" content="공모전과 축제를 한곳에서 마감일과 지역으로 찾아요." />
+    <meta property="og:image" content="/og-image.png" />
+    <!--/share-meta-->
   </head>
   <body>
     <div id="root"></div>

@@ -178,6 +178,122 @@
         }
       }
     },
+    "/api/v1/admin/festivals/{id}" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "축제 한 건(수정 화면용)",
+        "operationId" : "festival",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FestivalInput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "관리자" ],
+        "summary" : "축제 수정",
+        "description" : "보낸 값으로 전부 바꾼다.",
+        "operationId" : "updateFestival",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FestivalInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contests/{id}" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공모전 한 건(수정 화면용)",
+        "operationId" : "contest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContestInput"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공모전 수정",
+        "description" : "보낸 값으로 전부 바꾼다.",
+        "operationId" : "updateContest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContestInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/notifications/unsubscribe" : {
       "post" : {
         "tags" : [ "알림" ],
@@ -484,6 +600,377 @@
         }
       }
     },
+    "/api/v1/admin/imports/festivals" : {
+      "post" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공공데이터 축제 CSV 가져오기",
+        "description" : "전국문화축제표준데이터 CSV(5MB까지). 같은 축제는 갱신한다.",
+        "operationId" : "importFestivals",
+        "requestBody" : {
+          "content" : {
+            "text/csv" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicFestivalReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/imports/contests" : {
+      "post" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공모전 CSV 일괄 등록",
+        "description" : "형식은 data/initial/contests.csv와 같다(UTF-8, 1MB까지). dryRun=true면 검사만 한다. 한 행이라도 읽지 못하면 아무것도 넣지 않는다.",
+        "operationId" : "importContests",
+        "parameters" : [ {
+          "name" : "dryRun",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "text/csv" : {
+              "schema" : {
+                "type" : "string",
+                "format" : "byte"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContestCsvReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/festivals" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "축제 목록(숨김 포함)",
+        "description" : "최근 등록순, 50건씩.",
+        "operationId" : "festivals",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "관리자" ],
+        "summary" : "축제 등록",
+        "operationId" : "createFestival",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FestivalInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/festivals/{id}/hide" : {
+      "post" : {
+        "tags" : [ "관리자" ],
+        "summary" : "축제 숨김",
+        "operationId" : "hideFestival",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "관리자" ],
+        "summary" : "축제 숨김 해제",
+        "operationId" : "unhideFestival",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contests" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공모전 목록(숨김 포함)",
+        "description" : "최근 등록순, 50건씩.",
+        "operationId" : "contests",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "name" : "page",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Page"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공모전 등록",
+        "operationId" : "createContest",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ContestInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Created"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/contests/{id}/hide" : {
+      "post" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공모전 숨김",
+        "operationId" : "hideContest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "관리자" ],
+        "summary" : "공모전 숨김 해제",
+        "operationId" : "unhideContest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/totp" : {
+      "post" : {
+        "tags" : [ "관리자 로그인" ],
+        "summary" : "관리자 로그인 2단계",
+        "description" : "인증 앱의 6자리 번호. 30분짜리 관리자 토큰을 준다.",
+        "operationId" : "totp",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TotpRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminSession"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/login" : {
+      "post" : {
+        "tags" : [ "관리자 로그인" ],
+        "summary" : "관리자 로그인 1단계",
+        "description" : "이메일과 비밀번호. 2단계에 쓸 5분짜리 값을 준다.",
+        "operationId" : "login_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Challenge"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inbox/feedback/{id}" : {
+      "patch" : {
+        "tags" : [ "관리자" ],
+        "summary" : "의견 처리 상태 바꾸기",
+        "description" : "확인, 반영 예정, 반영 완료, 반영 안 함(이유).",
+        "operationId" : "updateFeedback",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FeedbackUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/regions" : {
       "get" : {
         "tags" : [ "지역" ],
@@ -579,7 +1066,7 @@
         "tags" : [ "찜과 내 달력" ],
         "summary" : "찜한 축제",
         "description" : "최근에 찜한 순. 끝난 것도 나온다.",
-        "operationId" : "festivals",
+        "operationId" : "festivals_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -599,7 +1086,7 @@
         "tags" : [ "찜과 내 달력" ],
         "summary" : "찜한 공모전",
         "description" : "최근에 찜한 순. 마감된 것도 나온다.",
-        "operationId" : "contests",
+        "operationId" : "contests_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1177,6 +1664,103 @@
           }
         }
       }
+    },
+    "/api/v1/admin/stats" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "운영 수치",
+        "operationId" : "stats",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/link-checks" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "죽은 링크 목록",
+        "description" : "마지막 점검에서 실패한 링크. failCount는 연속 실패 횟수, lastStatus 0은 연결 자체를 못 했거나 막은 주소.",
+        "operationId" : "dead",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DeadLink"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/inbox/feedback" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "받은 의견",
+        "description" : "최근 200건. status로 거른다.",
+        "operationId" : "feedback",
+        "parameters" : [ {
+          "name" : "status",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "NEW", "CHECKED", "PLANNED", "DONE", "REJECTED" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FeedbackRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/audit-logs" : {
+      "get" : {
+        "tags" : [ "관리자" ],
+        "summary" : "관리자 작업 기록",
+        "description" : "최근 200건.",
+        "operationId" : "recent",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/AuditRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -1299,6 +1883,356 @@
           }
         },
         "required" : [ "d0", "d1", "d3", "d7", "emailEnabled", "festivalEve", "pushEnabled" ]
+      },
+      "FestivalInput" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "sidoCode" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "sigunguCode" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "place" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "roadAddress" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "jibunAddress" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "latitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "longitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "openingHours" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "fee" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "contact" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "organizer" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "note" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "lastVerifiedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "links" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FestivalLinkInput"
+            },
+            "maxItems" : 10,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "contact", "endDate", "fee", "jibunAddress", "lastVerifiedOn", "latitude", "links", "longitude", "name", "note", "openingHours", "organizer", "place", "roadAddress", "sidoCode", "sigunguCode", "sourceUrl", "startDate" ]
+      },
+      "FestivalLinkInput" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "OFFICIAL", "GOV_LIST", "TOURISM_ORG", "AGGREGATOR" ]
+          },
+          "primary" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "primary", "url" ]
+      },
+      "ContestInput" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "hostName" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "organizerName" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "applyStart" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "applyEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "applyEndTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
+          "firstCome" : {
+            "type" : "boolean"
+          },
+          "categoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "maxItems" : 10,
+            "minItems" : 0
+          },
+          "targets" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+            },
+            "uniqueItems" : true
+          },
+          "participation" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "INDIVIDUAL", "TEAM", "ORGANIZATION" ]
+            },
+            "uniqueItems" : true
+          },
+          "hostTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GOV", "PUBLIC", "COMPANY", "UNIVERSITY", "NONPROFIT" ]
+            },
+            "uniqueItems" : true
+          },
+          "progressMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ONLINE", "OFFLINE", "HYBRID", "SUBMISSION" ]
+          },
+          "teamMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "teamMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "recruitCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "minimum" : 1
+          },
+          "ageMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 150,
+            "minimum" : 0
+          },
+          "ageMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 150,
+            "minimum" : 0
+          },
+          "regionRestrictionText" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "regionCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          },
+          "affiliationRestricted" : {
+            "type" : "boolean"
+          },
+          "affiliationText" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "eligibilityRaw" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 5000,
+            "minLength" : 0
+          },
+          "totalPrizeKrw" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "benefits" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          },
+          "applyMethod" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "entryFee" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "internalNote" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "lastVerifiedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "links" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContestLinkInput"
+            },
+            "maxItems" : 10,
+            "minItems" : 0
+          },
+          "schedules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ScheduleInput"
+            },
+            "maxItems" : 30,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "affiliationRestricted", "affiliationText", "ageMax", "ageMin", "applyEndDate", "applyEndTime", "applyMethod", "applyStart", "benefits", "categoryIds", "eligibilityRaw", "entryFee", "firstCome", "hostName", "hostTypes", "internalNote", "lastVerifiedOn", "links", "organizerName", "participation", "progressMode", "recruitCount", "regionCodes", "regionRestrictionText", "schedules", "sourceUrl", "targets", "teamMax", "teamMin", "title", "totalPrizeKrw" ]
+      },
+      "ContestLinkInput" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string",
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "OFFICIAL_APPLY", "OFFICIAL_NOTICE", "OFFICIAL_HOME", "AGGREGATOR", "PRESS", "OTHER" ]
+          },
+          "primary" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kind", "primary", "url" ]
+      },
+      "ScheduleInput" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "APPLY", "BRIEFING", "PRELIM", "FINAL", "ANNOUNCE", "ETC" ]
+          },
+          "label" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "startDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "atTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
+          "method" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ONLINE", "OFFLINE", "POSTAL", "MIXED" ]
+          },
+          "methodText" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "place" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "memo" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 300,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "atTime", "endDate", "kind", "label", "memo", "method", "methodText", "place", "startDate" ]
       },
       "UnsubscribeRequest" : {
         "type" : "object",
@@ -1465,6 +2399,129 @@
           }
         },
         "required" : [ "token" ]
+      },
+      "PublicFestivalReport" : {
+        "type" : "object",
+        "properties" : {
+          "inserted" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "updated" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "inserted", "skipped", "updated", "warnings" ]
+      },
+      "ContestCsvReport" : {
+        "type" : "object",
+        "properties" : {
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "added" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "existing" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "errors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "applied" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "added", "applied", "errors", "existing", "total", "warnings" ]
+      },
+      "Created" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "id" ]
+      },
+      "TotpRequest" : {
+        "type" : "object",
+        "properties" : {
+          "challengeToken" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "code" : {
+            "type" : "string",
+            "maxLength" : 10,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "challengeToken", "code" ]
+      },
+      "AdminSession" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresInSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "accessToken", "email", "expiresInSeconds" ]
+      },
+      "Challenge" : {
+        "type" : "object",
+        "properties" : {
+          "challengeToken" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "challengeToken" ]
+      },
+      "FeedbackUpdate" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "CHECKED", "PLANNED", "DONE", "REJECTED" ]
+          },
+          "rejectReason" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "rejectReason", "status" ]
       },
       "Sido" : {
         "type" : "object",
@@ -2263,6 +3320,205 @@
           }
         },
         "required" : [ "children", "id", "name" ]
+      },
+      "Stats" : {
+        "type" : "object",
+        "properties" : {
+          "members" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "verifiedMembers" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookmarks" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "openContests" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "upcomingFestivals" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hiddenContests" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hiddenFestivals" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "newFeedback" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notificationsSent7d" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "notificationsFailed7d" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "deadLinks" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "usageEvents7d" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "bookmarks", "deadLinks", "hiddenContests", "hiddenFestivals", "members", "newFeedback", "notificationsFailed7d", "notificationsSent7d", "openContests", "upcomingFestivals", "usageEvents7d", "verifiedMembers" ]
+      },
+      "DeadLink" : {
+        "type" : "object",
+        "properties" : {
+          "targetType" : {
+            "type" : "string",
+            "enum" : [ "CONTEST", "FESTIVAL" ]
+          },
+          "targetId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "lastStatus" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lastCheckedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "failCount", "kind", "lastCheckedAt", "lastStatus", "targetId", "targetType", "title", "url" ]
+      },
+      "FeedbackRow" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "choiceAnswer" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "CHECKED", "PLANNED", "DONE", "REJECTED" ]
+          },
+          "rejectReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "resolvedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "choiceAnswer", "createdAt", "id", "message", "rejectReason", "resolvedAt", "status" ]
+      },
+      "Page" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Row"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "total" ]
+      },
+      "Row" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "sub" : {
+            "type" : [ "string", "null" ]
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "sample" : {
+            "type" : "boolean"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "date", "hidden", "id", "sample", "sub", "title", "updatedAt" ]
+      },
+      "AuditRow" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "adminEmail" : {
+            "type" : "string"
+          },
+          "action" : {
+            "type" : "string"
+          },
+          "targetType" : {
+            "type" : "string"
+          },
+          "targetId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "diff" : {
+            "type" : [ "string", "null" ]
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "action", "adminEmail", "at", "diff", "id", "targetId", "targetType" ]
       },
       "WithdrawRequest" : {
         "type" : "object",

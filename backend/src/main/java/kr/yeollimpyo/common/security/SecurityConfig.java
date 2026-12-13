@@ -21,7 +21,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 무상태 인증(ADR-0020). 조회는 모두 공개이고 /api/v1/me/** 만 로그인이 필요하다.
+ * 무상태 인증(ADR-0020). 조회는 모두 공개이고 /api/v1/me/** 는 회원, /api/v1/admin/** 는 관리자만 쓴다(ADR-0022).
  * 세션과 CSRF 토큰은 쓰지 않는다(인증은 Authorization 헤더, 쿠키는 SameSite=Strict 재발급 전용).
  */
 @Configuration(proxyBeanMethods = false)
@@ -38,7 +38,9 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/v1/me", "/api/v1/me/**").authenticated()
+                        .requestMatchers("/api/v1/me", "/api/v1/me/**").hasRole("USER")
+                        .requestMatchers("/api/v1/admin/auth/**").permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().permitAll())
                 .oauth2ResourceServer(o -> o
                         .jwt(j -> j.jwtAuthenticationConverter(jwtConverter()))

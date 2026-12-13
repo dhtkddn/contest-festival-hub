@@ -1,4 +1,5 @@
 import createClient from 'openapi-fetch'
+import { adminToken, endAdminSession } from '../auth/adminSession'
 import { endSession, freshAccessToken } from '../auth/session'
 import type { components, paths } from './schema'
 
@@ -30,9 +31,18 @@ function needsLogin(schemaPath: string): boolean {
   return schemaPath.startsWith('/api/v1/me')
 }
 
+function needsAdmin(schemaPath: string): boolean {
+  return schemaPath.startsWith('/api/v1/admin/') && !schemaPath.startsWith('/api/v1/admin/auth/')
+}
+
 // 내 정보·찜처럼 로그인이 필요한 주소에만 토큰을 붙인다. 공개 조회는 토큰 없이 보내 캐시가 갈리지 않게 한다.
 api.use({
   async onRequest({ request, schemaPath }) {
+    if (needsAdmin(schemaPath)) {
+      const admin = adminToken()
+      if (admin) request.headers.set('Authorization', `Bearer ${admin}`)
+      return request
+    }
     if (!needsLogin(schemaPath)) return undefined
     const token = await freshAccessToken()
     if (token) request.headers.set('Authorization', `Bearer ${token}`)
@@ -41,6 +51,7 @@ api.use({
   onResponse({ response, schemaPath }) {
     // 토큰이 있는데도 401이면 세션이 끝난 것이다(탈퇴, 다른 기기에서 비밀번호 변경)
     if (response.status === 401 && needsLogin(schemaPath)) endSession()
+    if (response.status === 401 && needsAdmin(schemaPath)) endAdminSession()
     return undefined
   },
 })

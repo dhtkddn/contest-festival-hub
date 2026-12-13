@@ -77,19 +77,19 @@
 
 | 메서드 | 주소 | 설명 |
 |---|---|---|
-| POST | `/admin/auth/login`, `/admin/auth/totp` | 2단계 로그인 |
+| POST | `/admin/auth/login`, `/admin/auth/totp` | 2단계 로그인(ADR-0022). 비밀번호 → 5분짜리 중간 토큰 → 6자리 숫자 → 30분짜리 관리자 토큰 |
 | GET, POST | `/admin/contests` | 목록(숨김 포함), 등록 |
 | GET, PUT | `/admin/contests/{id}` | 수정 |
-| POST | `/admin/contests/{id}/copy` | 지난 등록 복사 |
+| POST | `/admin/contests/{id}/copy` | 지난 등록 복사 (아직 없음) |
 | POST, DELETE | `/admin/contests/{id}/hide` | 숨김, 해제 |
-| POST | `/admin/imports/contests` | CSV 미리보기·검증 (`?dryRun=true`) 후 반영 |
-| POST | `/admin/imports/festivals` | 공공데이터 파일 가져오기 |
+| POST | `/admin/imports/contests` | 본문 `text/csv`(1MB까지). 검증만(`?dryRun=true`, 기본값) 또는 반영(`?dryRun=false`) |
+| POST | `/admin/imports/festivals` | 본문 `text/csv`(5MB까지). 공공데이터 축제 가져오기 |
 | GET, POST | `/admin/festivals` | 목록, 직접 등록 |
 | GET, PUT | `/admin/festivals/{id}` | 수정 |
 | POST, DELETE | `/admin/festivals/{id}/hide` | 숨김, 해제 |
-| GET | `/admin/link-checks` | 죽은 링크 |
-| GET, PATCH | `/admin/inbox/{feedback\|corrections\|reports\|suggestions}` | 처리 상태 변경 |
-| POST | `/admin/inbox/suggestions/{id}/approve` | 공모전 제보 승인 → 등록 초안 생성 |
+| GET | `/admin/link-checks` | 마지막 점검에서 실패한 링크(연속 실패 많은 순) |
+| GET, PATCH | `/admin/inbox/feedback` | 의견 목록, 처리 상태 변경. 제보·신고함(corrections, reports, suggestions)은 아직 없음 |
+| POST | `/admin/inbox/suggestions/{id}/approve` | 공모전 제보 승인 → 등록 초안 생성 (아직 없음) |
 | GET | `/admin/stats` | 운영 수치 |
 | GET | `/admin/audit-logs` | 관리자 작업 기록 |
 
@@ -97,5 +97,5 @@
 
 | 주소 | 설명 |
 |---|---|
-| `/contests/{id}`, `/festivals/{id}` | 봇과 사람 모두에게 Open Graph·구조화 데이터를 채운 index.html 반환 (ADR-0006) |
-| `/sitemap.xml`, `/robots.txt` | |
+| `/contests/{id}`, `/festivals/{id}` | 봇과 사람 모두에게 Open Graph·구조화 데이터를 채운 index.html 반환 (ADR-0006, ADR-0022). `APP_WEB_INDEX_HTML`을 줬을 때만. 숨김·없음은 404 |
+| `/sitemap.xml`, `/robots.txt` | 숨기지 않았고 견본이 아닌 항목만. `/api/`, `/admin`, `/me` 등은 수집 금지 |
