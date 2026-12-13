@@ -20,7 +20,7 @@
 | U0 | 관문 A 답하기 (`gate-A-report.md`) | 지금 | 0 | 15분 |
 | U1 | Oracle Cloud 가입, A1 인스턴스(2 OCPU, 12GB, Ubuntu) 생성 | 1단계 중(1주차). 실제 사용은 9단계 | 0 (카드 등록 필요) | 1시간 |
 | ~~U3~~ | ~~초기 데이터 스프레드시트 전달~~ 완료(2026-12-13). 지난 회차 38건 탭이 있으면 추가로 전달 | R3 전 | 0 | 5분 |
-| U4 | 공공데이터포털(data.go.kr) 가입 → "전국문화축제표준데이터" 검색 → **CSV 파일 내려받기** → 파일을 저에게 주거나, 서버에서 `--app.command=import-festivals --app.import.file=<파일 경로>` 실행(방법은 CLAUDE.md "명령"). 가져오기 명령은 만들어 두었고 실제 파일로는 아직 못 돌려 봤다. 파일을 주시면 실패한 행 보고서를 드린다 | **지금 가능**. 늦어도 9단계 전 | 0 | 15분 |
+| U4 | 공공데이터포털(data.go.kr) 가입 → "전국문화축제표준데이터" 검색 → **CSV 파일 내려받기** → 파일을 저에게 주거나, 서버에서 `--app.command=import-festivals --app.import.file=<파일 경로>` 실행(방법은 CLAUDE.md "명령"). **2026-12-13 파일 받음, 로컬에서 실행 확인(추가 1361, 갱신 21, 건너뜀 8).** 운영 서버에 넣을 때는 그 무렵 파일을 새로 내려받아 다시 실행 | 받음. 운영 반영은 9단계 | 0 | 15분 |
 | U5 | 카카오 개발자(developers.kakao.com) 앱 등록 → 앱 키의 **JavaScript 키** 복사 → 플랫폼에 사이트 도메인 등록(로컬 확인은 `http://localhost:5173`) → `frontend/.env.local`에 `VITE_KAKAO_MAP_KEY=키`. 없으면 "내 주변 축제"는 지도 없이 거리순 목록만 나온다 | 9단계 전(급하지 않음) | 0 (한도 미확인) | 20분 |
 | U6 | 메일 서비스(Brevo) 가입, SMTP 키 발급. 도메인 구입 후 SPF·DKIM 설정. 서버 환경 변수 `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH=true`, `MAIL_SMTP_STARTTLS=true`, `MAIL_FROM`에 넣는다. 가입·재설정 메일은 로컬 Mailpit으로 확인했고 실제 서비스로는 아직 못 보내 봤다 | 9단계 전. 로컬은 Mailpit이라 없어도 진행 | 0 | 30분 |
 | U8 | Firebase 프로젝트 생성, Android 앱 등록, `google-services.json`과 서버용 서비스 계정 키 | 6단계 전(5주차) | 0 | 30분 |
