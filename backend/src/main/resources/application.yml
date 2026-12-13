@@ -1,5 +1,10 @@
 app:
   name: 열림표 # 서비스 이름은 여기 한 곳에서만 정의한다(ADR-0014)
+  # local, staging, prod. 설정이 없으면 prod로 본다(견본 데이터·고정 시계 차단).
+  environment: ${APP_ENVIRONMENT:prod}
+  clock:
+    # 로컬 화면 확인용. 예: 2026-12-13T09:00:00+09:00 (local에서만 허용)
+    fixed-instant: ${APP_CLOCK_FIXED_INSTANT:}
 
 spring:
   application:

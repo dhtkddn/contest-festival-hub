@@ -16,7 +16,6 @@ import kr.yeollimpyo.importer.sheet.ContestRow;
 import kr.yeollimpyo.importer.sheet.ContestRowMapper;
 import kr.yeollimpyo.importer.sheet.FestivalRow;
 import kr.yeollimpyo.importer.sheet.FestivalRowMapper;
-import kr.yeollimpyo.importer.sheet.LinkRow;
 import kr.yeollimpyo.importer.sheet.RegionMatcher;
 import kr.yeollimpyo.importer.sheet.RegionRef;
 import kr.yeollimpyo.importer.sheet.ScheduleRow;
@@ -44,9 +43,11 @@ public class InitialDataImporter {
     static final String IMPORTED_BY = "import:sheet";
 
     private final JdbcClient jdbc;
+    private final ContestWriter contestWriter;
 
-    public InitialDataImporter(JdbcClient jdbc) {
+    public InitialDataImporter(JdbcClient jdbc, ContestWriter contestWriter) {
         this.jdbc = jdbc;
+        this.contestWriter = contestWriter;
     }
 
     @Transactional
@@ -68,7 +69,7 @@ public class InitialDataImporter {
                 contestsSkipped++;
                 continue;
             }
-            insertedContestIds.put(row.sheetId(), insertContest(key, row, categoryIdByName, warnings));
+            insertedContestIds.put(row.sheetId(), contestWriter.insert(key, row, categoryIdByName, false, warnings));
         }
 
         int schedules = 0;
@@ -145,7 +146,7 @@ public class InitialDataImporter {
         return keys.getKey().longValue();
     }
 
-    private Map<String, Long> loadSubCategoryIds() {
+    Map<String, Long> loadSubCategoryIds() {
         Map<String, Long> ids = new HashMap<>();
         jdbc.sql("SELECT id, name FROM category WHERE parent_id IS NOT NULL")
                 .query((rs, n) -> ids.put(rs.getString("name"), rs.getLong("id")))
@@ -155,7 +156,7 @@ public class InitialDataImporter {
 
     // --- 지역 ---
 
-    private List<RegionRef> loadRegions() {
+    List<RegionRef> loadRegions() {
         return jdbc.sql("SELECT code, parent_code, name, short_name, former_names FROM region")
                 .query((rs, n) -> new RegionRef(rs.getString("code"), rs.getString("parent_code"), rs.getString("name"),
                         rs.getString("short_name"), rs.getString("former_names")))
@@ -167,73 +168,6 @@ public class InitialDataImporter {
     private boolean existsContest(String importKey) {
         return jdbc.sql("SELECT COUNT(*) FROM contest WHERE import_key = ?").param(importKey)
                 .query(Long.class).single() > 0;
-    }
-
-    private long insertContest(String key, ContestRow c, Map<String, Long> categoryIdByName, List<String> warnings) {
-        GeneratedKeyHolder keys = new GeneratedKeyHolder();
-        jdbc.sql("""
-                INSERT INTO contest (import_key, title, host_name, organizer_name, team_min, team_max, recruit_count,
-                    progress_mode, apply_start, apply_end_date, apply_end_time, age_min, age_max,
-                    region_restriction_text, affiliation_restricted, affiliation_text, eligibility_raw,
-                    total_prize_krw, benefits, apply_method, entry_fee, internal_note, source_url,
-                    last_verified_on, created_by, updated_by)
-                VALUES (:key, :title, :host, :organizer, :teamMin, :teamMax, :recruit,
-                    :progress, :applyStart, :endDate, :endTime, :ageMin, :ageMax,
-                    :regionText, :affRestricted, :affText, :eligibility,
-                    :prize, :benefits, :method, :fee, :note, :source,
-                    :verified, :by, :by)""")
-                .param("key", key)
-                .param("title", c.title())
-                .param("host", c.hostName())
-                .param("organizer", c.organizerName())
-                .param("teamMin", c.teamMin())
-                .param("teamMax", c.teamMax())
-                .param("recruit", c.recruitCount())
-                .param("progress", c.progressMode() == null ? null : c.progressMode().name())
-                .param("applyStart", c.applyStart() == null ? null : c.applyStart().atStartOfDay())
-                .param("endDate", c.applyEndDate())
-                .param("endTime", c.applyEndTime())
-                .param("ageMin", c.ageMin())
-                .param("ageMax", c.ageMax())
-                .param("regionText", c.regionRestrictionText())
-                .param("affRestricted", c.affiliationRestricted())
-                .param("affText", c.affiliationText())
-                .param("eligibility", c.eligibilityRaw())
-                .param("prize", c.totalPrizeKrw())
-                .param("benefits", c.benefits())
-                .param("method", c.applyMethod())
-                .param("fee", c.entryFee())
-                .param("note", c.internalNote())
-                .param("source", c.sourceUrl())
-                .param("verified", c.lastVerifiedOn())
-                .param("by", IMPORTED_BY)
-                .update(keys);
-        long id = keys.getKey().longValue();
-
-        for (String name : c.categoryNames()) {
-            Long categoryId = categoryIdByName.get(name);
-            if (categoryId == null) {
-                warnings.add(c.sheetId() + " 분야 '" + name + "'가 분류표에 없어 연결하지 않았습니다");
-                continue;
-            }
-            jdbc.sql("INSERT IGNORE INTO contest_category (contest_id, category_id) VALUES (?, ?)")
-                    .params(id, categoryId).update();
-        }
-        c.targets().forEach(t -> jdbc.sql("INSERT INTO contest_target (contest_id, school_level) VALUES (?, ?)")
-                .params(id, t.name()).update());
-        c.participation().forEach(p -> jdbc.sql("INSERT INTO contest_participation (contest_id, type) VALUES (?, ?)")
-                .params(id, p.name()).update());
-        c.hostTypes().forEach(h -> jdbc.sql("INSERT INTO contest_host_type (contest_id, host_type) VALUES (?, ?)")
-                .params(id, h.name()).update());
-        c.regionCodes().stream().distinct().forEach(code -> jdbc.sql(
-                        "INSERT INTO contest_region_restriction (contest_id, region_code) VALUES (?, ?)")
-                .params(id, code).update());
-        for (LinkRow link : c.links()) {
-            jdbc.sql("INSERT INTO contest_link (contest_id, url, kind, is_primary, verified_on) VALUES (?, ?, ?, ?, ?)")
-                    .params(id, link.url(), link.kind().name(), link.primary(), link.verifiedOn())
-                    .update();
-        }
-        return id;
     }
 
     private void insertSchedule(long contestId, ScheduleRow s, int order) {

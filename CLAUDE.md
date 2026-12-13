@@ -12,7 +12,9 @@
 
 - 로컬 DB 등: `cd deploy/compose && cp .env.example .env`(값 채우기) → `docker compose up -d --wait`
 - 백엔드 단위 테스트: `cd backend && ./gradlew test` / 통합(Docker 필요): `./gradlew integrationTest` / 전체: `./gradlew build`
-- 백엔드 실행: `cd backend && DB_PASSWORD=... ./gradlew bootRun` (8080)
+- 백엔드 실행: `cd backend && DB_PASSWORD=... APP_ENVIRONMENT=local ./gradlew bootRun` (8080). 기준 시각 고정: `APP_CLOCK_FIXED_INSTANT=2026-12-13T09:00:00+09:00`
+- 초기 데이터: `./gradlew bootRun --args='--app.command=import-initial --spring.main.web-application-type=none'`
+- 견본 200건(local·staging만): `--app.command=generate-samples` (위와 같은 방식)
 - 웹: `cd frontend && npm ci && npm run dev` (5173, `/api`는 8080으로 프록시)
 - 웹 확인: `npm run lint && npm run typecheck && npm test && npm run build`
 - 비밀 값 검사: `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact`
