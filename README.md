@@ -1,4 +1,4 @@
-# contest-festival-hub
+# 열림표 (contest-festival-hub)
 
 공모전과 지역 축제를 한곳에 모아, 내가 참가할 수 있는 것만 골라 보고, 마감 전에 알림을 받는 웹·앱 서비스.
 
