@@ -1,7 +1,7 @@
 # ERD
 
 기준: `PROJECT_BRIEF.md` 5.2절. 이유는 ADR-0001(대회·회차 분리), ADR-0002(상태 계산), ADR-0009(지역 코드).
-초기 데이터 스프레드시트의 열 구성은 아직 받지 못해 대조하지 않았다(미확인). 2단계에서 시트 열과 맞추고 다르면 이 문서를 고친다.
+초기 데이터 스프레드시트(`data/initial/`)와 2026-12-13에 대조했다. 열별 대응은 `docs/data-mapping.md`, 대조하며 바꾼 것은 ADR-0013.
 
 공통 규칙
 - 모든 테이블에 `created_at`, `updated_at` (DATETIME, KST 저장). 콘텐츠 테이블(contest, contest_series, festival)은 `created_by`, `updated_by`, `hidden_at`(소프트 삭제). 다이어그램에서는 줄이려고 생략했다. 수정 전후 값은 `admin_audit_log.diff`에 남는다.
@@ -16,6 +16,8 @@ erDiagram
     category ||--o{ contest_category : ""
     category ||--o{ category : "대분류-소분류"
     contest ||--o{ contest_target : "참가 대상"
+    contest ||--o{ contest_participation : "참가 형태"
+    contest ||--o{ contest_host_type : "주최 유형"
     contest ||--o{ contest_link : "링크"
     festival ||--o{ festival_link : "링크"
     region ||--o{ region : "시도-시군구"
@@ -50,25 +52,30 @@ erDiagram
         bigint series_id FK "nullable"
         varchar title
         int round_no "nullable, 회차"
-        varchar host_name
-        varchar host_type
-        varchar participation "INDIVIDUAL, TEAM, BOTH"
+        varchar host_name "주최(여러 곳이면 쉼표)"
+        varchar organizer_name "nullable, 주관"
         int team_min "nullable"
         int team_max "nullable"
-        varchar progress_mode "ONLINE, OFFLINE, HYBRID, SUBMISSION"
+        int recruit_count "nullable, 선발 인원"
+        varchar progress_mode "nullable, ONLINE, OFFLINE, HYBRID, SUBMISSION"
         datetime apply_start "nullable, 없으면 등록 시점부터 접수 중"
         date apply_end_date
         time apply_end_time "nullable, 없으면 23:59"
         boolean first_come "선착순 마감 가능"
         int age_min "nullable"
         int age_max "nullable"
+        varchar age_basis "nullable, MAN_AGE(만 나이), YEAR_AGE(연 나이)"
+        date birth_from "nullable, 출생일 범위가 공지된 경우"
+        date birth_to "nullable"
         varchar region_restriction_text "nullable, 원문 표현"
         boolean affiliation_restricted
         varchar affiliation_text "nullable"
         text eligibility_raw "원문 요약(직접 작성), 본문 복사 금지"
         bigint total_prize_krw "nullable"
         varchar benefits "nullable"
-        varchar apply_method "nullable"
+        varchar apply_method "nullable, 글"
+        varchar entry_fee "nullable, 참가비 글"
+        varchar internal_note "nullable, 관리자만 보는 비고"
         varchar source_url
         date last_verified_on
         datetime hidden_at "nullable"
@@ -93,14 +100,24 @@ erDiagram
         varchar status "CHECKED, PLANNED, DONE, REJECTED"
         bigint created_contest_id "nullable, 승인 후"
     }
+    contest_participation {
+        bigint contest_id PK
+        varchar type PK "INDIVIDUAL, TEAM, ORGANIZATION. 행 없으면 미확인"
+    }
+    contest_host_type {
+        bigint contest_id PK
+        varchar host_type PK "GOV, PUBLIC, COMPANY, UNIVERSITY, NONPROFIT"
+    }
     contest_schedule {
         bigint id PK
         bigint contest_id FK
         varchar kind "APPLY, BRIEFING, PRELIM, FINAL, ANNOUNCE, ETC"
+        varchar label "화면 표시 이름(예: 본선 (해커톤), 사전 캠프)"
         date start_date "nullable"
         date end_date "nullable"
         time at_time "nullable"
-        boolean online "nullable"
+        varchar method "nullable, ONLINE, OFFLINE, POSTAL, MIXED"
+        varchar method_text "nullable, 원래 표현(예: 우편 + 이메일)"
         varchar place "nullable"
         varchar memo "nullable"
     }
@@ -122,7 +139,9 @@ erDiagram
         bigint id PK
         bigint contest_id FK
         varchar url
-        varchar kind "OFFICIAL_APPLY, OFFICIAL_NOTICE, OFFICIAL_HOME, AGGREGATOR, PRESS"
+        varchar kind "OFFICIAL_APPLY, OFFICIAL_NOTICE, OFFICIAL_HOME, AGGREGATOR, PRESS, OTHER"
+        boolean is_primary "신청하러 가기 버튼에 쓸 링크"
+        date verified_on "nullable, 사람이 확인한 날"
         datetime last_checked_at "nullable"
         int last_status "nullable"
         int fail_count
@@ -131,6 +150,7 @@ erDiagram
         varchar code PK "행정표준코드(법정동 시도 2자리, 시군구 5자리)"
         varchar parent_code FK "nullable"
         varchar name "현재 이름"
+        varchar short_name "nullable, 줄임 이름(서울, 충남)"
         varchar level "SIDO, SIGUNGU"
         varchar former_names "변경 전 이름들, 가져오기 매칭용"
     }
@@ -145,11 +165,12 @@ erDiagram
         decimal latitude "nullable"
         decimal longitude "nullable"
         date start_date
-        date end_date
+        date end_date "nullable, 시트에 종료일 없는 행 있음"
         varchar opening_hours "nullable"
         varchar fee "nullable"
         varchar contact "nullable"
         varchar organizer "nullable, 주관·주최"
+        varchar note "nullable, 비고(행사 설명이 아닌 사실 메모)"
         varchar source "PUBLIC_DATA, ADMIN"
         varchar source_url "출처 주소"
         varchar source_key "공공데이터 중복 방지 키"
@@ -161,7 +182,7 @@ erDiagram
         bigint id PK
         bigint festival_id FK
         varchar url
-        varchar kind
+        varchar kind "OFFICIAL(지자체·주최), GOV_LIST(문체부 목록), TOURISM_ORG(관광공사), AGGREGATOR(모음 글)"
         datetime last_checked_at
         int last_status
     }
@@ -293,6 +314,8 @@ erDiagram
 | contest | (hidden_at, total_prize_krw, id) | 상금순 |
 | contest_target | (school_level, contest_id) | 학교급 필터 |
 | contest_category | (category_id, contest_id) | 분야 필터 |
+| contest_host_type | (host_type, contest_id) | 주최 유형 필터 |
+| contest_participation | (type, contest_id) | 참가 형태 필터 |
 | contest_region_restriction | (region_code, contest_id) | "지역 제한 없는 것만", 내 지역 |
 | contest | FULLTEXT(title, host_name) ngram | 검색 |
 | festival | (sido_code, start_date, end_date) | 지역별 수, 목록 |

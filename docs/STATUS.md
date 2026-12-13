@@ -1,12 +1,12 @@
 # 현재 상태
 
-- 현재 단계: 0단계 완료, **관문 A 대기**
+- 현재 단계: 0단계 완료, **관문 A: 이름만 답 대기** (나머지 결정은 ADR-0014)
 - 진행률: 0/12단계 (0단계 문서 완료)
 - 마지막 갱신: 2026-12-13
 
 ## 이번 세션에서 끝낸 것
 
-- 0단계 문서 전체: requirements, screens, erd, api, architecture, schedule, USER_TODO, decisions 0001~0012, research 3건, study/00, reviews/gate-A
+- 0단계 문서 전체: requirements, screens, erd, api, architecture, schedule, USER_TODO, decisions 0001~0014, data-mapping, 초기 데이터 `data/initial/`, research 3건, study/00, reviews/gate-A
 - 확인 방법: 문서 간 대조(기능 번호 ↔ 화면 ↔ API), 별도 검토 에이전트 대조(`reviews/gate-A-checklist.md`)
 
 ## 다음 세션의 첫 작업
@@ -16,7 +16,7 @@
 
 ## 미확인
 
-- 초기 데이터 스프레드시트를 받지 못해 ERD와 시트 열을 대조하지 않았다.
+- 시트에 `공모전 목록`(지난 회차 38건) 탭이 없다. 시즌 예측(R3 후보) 자료가 아직 없다.
 - 메일 무료 한도는 제3자 비교 글 기준(공식 미확인).
 - 카카오맵 한도, SGIS 경계 이용 조건, Sentry 무료 등급, 도메인·Play 등록비 금액.
 - 만 14세 미만 관련 법령은 요약 글로 확인(원문 미확인, 법률 검토 아님).
@@ -29,4 +29,4 @@
 
 ## 사용자에게 필요한 것
 
-`docs/gate-A-report.md`의 질문 답, `USER_TODO.md` U3(초기 데이터 시트).
+`docs/gate-A-report.md`의 질문 답. (U3 초기 데이터 시트는 2026-12-13에 받음)
