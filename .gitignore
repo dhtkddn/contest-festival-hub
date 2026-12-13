@@ -1,0 +1,20 @@
+# Java / Gradle
+backend/.gradle/
+backend/build/
+*.class
+# Node
+node_modules/
+frontend/dist/
+frontend/coverage/
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+google-services.json
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store

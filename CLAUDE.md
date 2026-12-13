@@ -8,11 +8,14 @@
 2. `git status`, 최근 커밋으로 STATUS와 실제를 맞춘다.
 3. 이번 세션 할 일 3~7개를 적고 시작한다.
 
-## 명령 (1단계에서 채운다)
+## 명령
 
-- 백엔드 빌드·테스트: (미정)
-- 웹 개발 서버·테스트: (미정)
-- 로컬 전체 실행: (미정, `deploy/compose`)
+- 로컬 DB 등: `cd deploy/compose && cp .env.example .env`(값 채우기) → `docker compose up -d --wait`
+- 백엔드 단위 테스트: `cd backend && ./gradlew test` / 통합(Docker 필요): `./gradlew integrationTest` / 전체: `./gradlew build`
+- 백엔드 실행: `cd backend && DB_PASSWORD=... ./gradlew bootRun` (8080)
+- 웹: `cd frontend && npm ci && npm run dev` (5173, `/api`는 8080으로 프록시)
+- 웹 확인: `npm run lint && npm run typecheck && npm test && npm run build`
+- 비밀 값 검사: `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact`
 
 ## 폴더
 
