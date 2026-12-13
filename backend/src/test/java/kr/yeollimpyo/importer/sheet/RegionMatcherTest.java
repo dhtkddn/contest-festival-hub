@@ -41,7 +41,7 @@ class RegionMatcherTest {
 
     @Test
     void unknownSigunguFallsBackToSidoWithWarning() {
-        // 시군구 목록은 4단계에 들어온다. 그때까지는 시도 단위로 (넓게) 제한하고 경고를 남긴다.
+        // 시군구를 못 찾으면 시도 단위로 (넓게) 제한하고 경고를 남긴다.
         RegionMatch match = matcher.restriction("충북 충주");
 
         assertThat(match.codes()).containsExactly("43");

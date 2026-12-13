@@ -88,10 +88,18 @@ class InitialDataImportIT {
     }
 
     @Test
-    void reportsWarningsInsteadOfGuessing() {
+    void matchesSigunguByNameAndReportsWarningsInsteadOfGuessing() {
         ImportReport report = importer.importAll(SHEET_DIR);
 
-        // K0002 "충북 충주"는 시군구 목록이 아직 없어 시도 단위 + 경고
-        assertThat(report.warnings()).anySatisfy(w -> assertThat(w).contains("K0002").contains("충주"));
+        // K0002 "충북 충주"는 시군구 목록(V4)에서 충주시(43130)로 찾는다
+        assertThat(jdbc.sql("""
+                SELECT r.region_code FROM contest_region_restriction r
+                JOIN contest c ON c.id = r.contest_id WHERE c.import_key = 'sheet:K0002'""")
+                .query(String.class).list()).containsExactly("43130");
+        // 축제 14건 중 시군구를 적은 11건은 모두 코드로 연결된다
+        assertThat(count("SELECT COUNT(*) FROM festival WHERE sigungu_name IS NOT NULL AND sigungu_code IS NULL")).isZero();
+        assertThat(count("SELECT COUNT(*) FROM festival WHERE sigungu_code IS NOT NULL")).isEqualTo(11);
+        // 짐작하지 않는 것은 경고로 남는다
+        assertThat(report.warnings()).anySatisfy(w -> assertThat(w).contains("K0006").contains("선착순"));
     }
 }

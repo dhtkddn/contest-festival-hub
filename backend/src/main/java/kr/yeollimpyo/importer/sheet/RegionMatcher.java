@@ -74,7 +74,7 @@ public class RegionMatcher {
             } else {
                 codes.add(sido.get());
                 warnings.add("지역 제한 '" + part.strip() + "'의 시군구 '" + tokens[1]
-                        + "'를 찾지 못해 시도 단위로 넣었습니다(시군구 목록은 4단계)");
+                        + "'를 찾지 못해 시도 단위로 넣었습니다");
             }
         }
         return new RegionMatch(codes, warnings);

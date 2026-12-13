@@ -5,6 +5,29 @@
     "version" : "v1"
   },
   "paths" : {
+    "/api/v1/regions" : {
+      "get" : {
+        "tags" : [ "지역" ],
+        "summary" : "시도와 시군구",
+        "description" : "행정표준코드 기준. 시군구는 시·군·자치구 단위(일반구는 시에 묶음).",
+        "operationId" : "regions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Sido"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ping" : {
       "get" : {
         "tags" : [ "ping-controller" ],
@@ -23,12 +46,216 @@
         }
       }
     },
+    "/api/v1/festivals" : {
+      "get" : {
+        "tags" : [ "축제" ],
+        "summary" : "축제 목록",
+        "description" : "기간과 하루라도 겹치는 축제를 시작일 순으로. 기간을 안 주면 진행 중 + 예정.",
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "sido",
+          "in" : "query",
+          "description" : "시도 코드",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "sigungu",
+          "in" : "query",
+          "description" : "시군구 코드. sido와 함께",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FestivalPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/festivals/{id}" : {
+      "get" : {
+        "tags" : [ "축제" ],
+        "summary" : "축제 상세",
+        "description" : "끝난 축제도 볼 수 있다. 숨긴 축제는 404.",
+        "operationId" : "detail",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FestivalDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/festivals/region-counts" : {
+      "get" : {
+        "tags" : [ "축제" ],
+        "summary" : "지역별 축제 수",
+        "description" : "sido가 없으면 시도별, 있으면 그 시도의 시군구별. 축제가 없는 지역도 0으로 나온다. 기간을 안 주면 오늘 이후 전부.",
+        "operationId" : "regionCounts",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "sido",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RegionCounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/festivals/nearby" : {
+      "get" : {
+        "tags" : [ "축제" ],
+        "summary" : "내 주변 축제",
+        "description" : "가까운 순 최대 50건. 좌표가 등록된 축제만. 보낸 좌표는 저장하지 않는다.",
+        "operationId" : "nearby",
+        "parameters" : [ {
+          "name" : "lat",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "name" : "lng",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }, {
+          "name" : "radiusKm",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "number",
+            "format" : "double",
+            "default" : 20.0
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NearbyFestivals"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/contests" : {
       "get" : {
         "tags" : [ "공모전" ],
         "summary" : "공모전 목록",
         "description" : "기본은 접수 중 + 접수 예정, 마감 임박순. 필터 값을 여러 개 주면 그중 하나라도 맞는 것.",
-        "operationId" : "list",
+        "operationId" : "list_1",
         "parameters" : [ {
           "name" : "level",
           "in" : "query",
@@ -164,7 +391,7 @@
         "tags" : [ "공모전" ],
         "summary" : "공모전 상세",
         "description" : "마감된 공모전도 볼 수 있다. 숨긴 공모전은 404.",
-        "operationId" : "detail",
+        "operationId" : "detail_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -181,6 +408,179 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ContestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contests/past" : {
+      "get" : {
+        "tags" : [ "공모전" ],
+        "summary" : "지난 공모전",
+        "description" : "마감된 공모전을 최근에 마감된 것부터.",
+        "operationId" : "past",
+        "parameters" : [ {
+          "name" : "level",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+            }
+          }
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContestPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contests/calendar" : {
+      "get" : {
+        "tags" : [ "공모전" ],
+        "summary" : "공고 달력",
+        "description" : "그 달에 마감하는 공모전 전부(마감된 것 포함). 필터는 목록과 같다.",
+        "operationId" : "calendar",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "description" : "2027-01 꼴",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "level",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+            }
+          }
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }, {
+          "name" : "participation",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "INDIVIDUAL", "TEAM", "ORGANIZATION" ]
+            }
+          }
+        }, {
+          "name" : "mode",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ONLINE", "OFFLINE", "HYBRID", "SUBMISSION" ]
+            }
+          }
+        }, {
+          "name" : "hostType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GOV", "PUBLIC", "COMPANY", "UNIVERSITY", "NONPROFIT" ]
+            }
+          }
+        }, {
+          "name" : "noRegionLimit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "age",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContestCalendar"
                 }
               }
             }
@@ -213,6 +613,39 @@
   },
   "components" : {
     "schemas" : {
+      "Sido" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shortName" : {
+            "type" : [ "string", "null" ]
+          },
+          "sigungu" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Sigungu"
+            }
+          }
+        },
+        "required" : [ "code", "name", "shortName", "sigungu" ]
+      },
+      "Sigungu" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name" ]
+      },
       "PingResponse" : {
         "type" : "object",
         "properties" : {
@@ -225,6 +658,302 @@
           }
         },
         "required" : [ "serverTime", "status" ]
+      },
+      "FestivalPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FestivalSummary"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          },
+          "totalCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "nextCursor", "totalCount" ]
+      },
+      "FestivalSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sidoCode" : {
+            "type" : "string"
+          },
+          "sidoName" : {
+            "type" : "string"
+          },
+          "sigunguCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "sigunguName" : {
+            "type" : [ "string", "null" ]
+          },
+          "place" : {
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UPCOMING", "ONGOING", "ENDED" ]
+          },
+          "daysUntilStart" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "isSample" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "daysUntilStart", "endDate", "id", "isSample", "name", "place", "sidoCode", "sidoName", "sigunguCode", "sigunguName", "startDate", "status" ]
+      },
+      "FestivalDetail" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sidoCode" : {
+            "type" : "string"
+          },
+          "sidoName" : {
+            "type" : "string"
+          },
+          "sigunguCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "sigunguName" : {
+            "type" : [ "string", "null" ]
+          },
+          "place" : {
+            "type" : [ "string", "null" ]
+          },
+          "roadAddress" : {
+            "type" : [ "string", "null" ]
+          },
+          "jibunAddress" : {
+            "type" : [ "string", "null" ]
+          },
+          "latitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "longitude" : {
+            "type" : [ "number", "null" ]
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UPCOMING", "ONGOING", "ENDED" ]
+          },
+          "daysUntilStart" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "openingHours" : {
+            "type" : [ "string", "null" ]
+          },
+          "fee" : {
+            "type" : [ "string", "null" ]
+          },
+          "contact" : {
+            "type" : [ "string", "null" ]
+          },
+          "organizer" : {
+            "type" : [ "string", "null" ]
+          },
+          "note" : {
+            "type" : [ "string", "null" ]
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastVerifiedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "isSample" : {
+            "type" : "boolean"
+          },
+          "links" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FestivalLink"
+            }
+          }
+        },
+        "required" : [ "contact", "daysUntilStart", "endDate", "fee", "id", "isSample", "jibunAddress", "lastVerifiedOn", "latitude", "links", "longitude", "name", "note", "openingHours", "organizer", "place", "roadAddress", "sidoCode", "sidoName", "sigunguCode", "sigunguName", "source", "sourceUrl", "startDate", "status" ]
+      },
+      "FestivalLink" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "OFFICIAL", "GOV_LIST", "TOURISM_ORG", "AGGREGATOR" ]
+          },
+          "primary" : {
+            "type" : "boolean"
+          },
+          "verifiedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "kind", "primary", "url", "verifiedOn" ]
+      },
+      "RegionCount" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "code", "count", "name" ]
+      },
+      "RegionCounts" : {
+        "type" : "object",
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "level" : {
+            "type" : "string",
+            "enum" : [ "SIDO", "SIGUNGU" ]
+          },
+          "sido" : {
+            "type" : [ "string", "null" ]
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unknownCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "regions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RegionCount"
+            }
+          }
+        },
+        "required" : [ "from", "level", "regions", "sido", "to", "total", "unknownCount" ]
+      },
+      "NearbyFestival" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sidoCode" : {
+            "type" : "string"
+          },
+          "sidoName" : {
+            "type" : "string"
+          },
+          "sigunguCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "sigunguName" : {
+            "type" : [ "string", "null" ]
+          },
+          "place" : {
+            "type" : [ "string", "null" ]
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UPCOMING", "ONGOING", "ENDED" ]
+          },
+          "daysUntilStart" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "isSample" : {
+            "type" : "boolean"
+          },
+          "latitude" : {
+            "type" : "number"
+          },
+          "longitude" : {
+            "type" : "number"
+          },
+          "distanceKm" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "daysUntilStart", "distanceKm", "endDate", "id", "isSample", "latitude", "longitude", "name", "place", "sidoCode", "sidoName", "sigunguCode", "sigunguName", "startDate", "status" ]
+      },
+      "NearbyFestivals" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NearbyFestival"
+            }
+          }
+        },
+        "required" : [ "items" ]
       },
       "CategoryRef" : {
         "type" : "object",
@@ -553,6 +1282,21 @@
           }
         },
         "required" : [ "atTime", "endDate", "kind", "label", "memo", "method", "methodText", "place", "startDate" ]
+      },
+      "ContestCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContestSummary"
+            }
+          }
+        },
+        "required" : [ "items", "month" ]
       },
       "CategoryNode" : {
         "type" : "object",
