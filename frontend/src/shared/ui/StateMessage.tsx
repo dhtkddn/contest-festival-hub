@@ -14,9 +14,10 @@ export function StateMessage({ title, children, action }: { title: string; child
   )
 }
 
-export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+/** @param subject 무엇을 못 불러왔는지(공고, 축제) */
+export function ErrorState({ error, onRetry, subject = '공고' }: { error: unknown; onRetry?: () => void; subject?: string }) {
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false
-  const title = offline ? '인터넷에 연결되어 있지 않아요' : '공고를 불러오지 못했어요'
+  const title = offline ? '인터넷에 연결되어 있지 않아요' : `${subject}를 불러오지 못했어요`
   return (
     <StateMessage
       title={title}

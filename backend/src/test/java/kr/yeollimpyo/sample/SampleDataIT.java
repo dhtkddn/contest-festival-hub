@@ -50,6 +50,23 @@ class SampleDataIT {
     }
 
     @Test
+    void generatesSampleFestivalsOnceWithMarkedNamesAndNoFakeAddresses() {
+        jdbc.sql("DELETE FROM festival WHERE is_sample = TRUE").update();
+
+        int first = samples.generateFestivals(150, 42L);
+        int second = samples.generateFestivals(150, 42L);
+
+        assertThat(first).isEqualTo(150);
+        assertThat(second).isZero();
+        assertThat(jdbc.sql("""
+                SELECT COUNT(*) FROM festival WHERE is_sample = TRUE
+                AND (name NOT LIKE '[견본] %' OR source <> 'SAMPLE' OR road_address IS NOT NULL OR latitude IS NOT NULL)""")
+                .query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT COUNT(DISTINCT sido_code) FROM festival WHERE is_sample = TRUE")
+                .query(Long.class).single()).isGreaterThan(8);
+    }
+
+    @Test
     void prodPropertiesAreRefusedByTheGuard() {
         assertThatThrownBy(() -> SampleGuard.check(AppEnvironment.PROD)).isInstanceOf(IllegalStateException.class);
     }

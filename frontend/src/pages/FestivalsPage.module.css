@@ -29,7 +29,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  margin-top: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.head {
+  margin-bottom: var(--space-3);
+}
+
+.sub strong {
+  font-weight: var(--weight-semibold);
+  color: var(--gray-900);
 }
 
 .mapCol {
@@ -110,31 +119,76 @@
   font-variant-numeric: tabular-nums;
 }
 
-.festivals li:last-child {
-  border-bottom: 0;
-}
-
-.festivals li {
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--gray-200);
-}
-
-.fname {
+.rank[aria-pressed='true'] {
   font-weight: var(--weight-semibold);
+  background: var(--color-primary-weak);
 }
 
-.fmeta {
+.panelTitle,
+.listTitle {
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+}
+
+.panelTitle {
+  padding: var(--space-2) 0;
+}
+
+.listTitle {
+  padding: 0 var(--space-1) var(--space-2);
+}
+
+.side {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note {
+  padding: var(--space-2) 0;
   font-size: var(--text-sm);
   color: var(--gray-600);
 }
 
 .empty {
-  padding: var(--space-6) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--white);
   font-size: var(--text-sm);
   color: var(--gray-600);
+}
+
+.more {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.more a {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: var(--touch-target);
+  border-radius: var(--radius);
+  background: var(--white);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary-strong);
+  text-decoration: none;
+}
+
+.more a:hover {
+  background: var(--color-primary-weak);
 }
 
 .source {
@@ -150,7 +204,7 @@
 
   .body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 380px;
     gap: var(--space-8);
     align-items: start;
   }

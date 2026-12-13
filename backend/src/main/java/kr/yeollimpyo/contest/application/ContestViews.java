@@ -47,6 +47,9 @@ public final class ContestViews {
             @Nullable Long totalPrizeKrw,
             boolean isSample) {}
 
+    /** 공고 달력(CT-13): 그 달에 마감하는 공모전. month는 2027-01 꼴. */
+    public record ContestCalendar(String month, List<ContestSummary> items) {}
+
     public record ContestPage(List<ContestSummary> items, @Nullable String nextCursor, long totalCount) {}
 
     public record Schedule(

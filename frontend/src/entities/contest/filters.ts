@@ -6,6 +6,8 @@ export type ParticipationType = Schemas['ContestSummary']['participation'][numbe
 export type HostType = Schemas['ContestSummary']['hostTypes'][number]
 export type ProgressMode = NonNullable<Schemas['ContestSummary']['progressMode']>
 export type ContestSort = 'deadline' | 'latest' | 'prize'
+/** 보기 방식(CT-13). 달력은 같은 필터로 그 달에 마감하는 공모전을 보여 준다. */
+export type ContestView = 'list' | 'calendar'
 
 export interface ContestFilters {
   level: SchoolLevel[]
@@ -17,6 +19,9 @@ export interface ContestFilters {
   age: number | null
   q: string
   sort: ContestSort
+  view: ContestView
+  /** 달력 보기의 달(2027-01). null이면 이번 달 */
+  month: string | null
 }
 
 export const SCHOOL_LEVELS: readonly SchoolLevel[] = ['ELEMENTARY', 'MIDDLE', 'HIGH', 'UNIVERSITY', 'GENERAL']
@@ -35,6 +40,8 @@ export const EMPTY_FILTERS: ContestFilters = {
   age: null,
   q: '',
   sort: 'deadline',
+  view: 'list',
+  month: null,
 }
 
 /** 주소의 값 중 모르는 것은 버린다(잘못 붙여 넣은 주소로 400을 보지 않도록). */
@@ -43,6 +50,7 @@ export function parseFilters(params: URLSearchParams): ContestFilters {
     unique(params.getAll(key).filter((v): v is T => (allowed as readonly string[]).includes(v)))
   const age = Number.parseInt(params.get('age') ?? '', 10)
   const sort = params.get('sort')
+  const view: ContestView = params.get('view') === 'calendar' ? 'calendar' : 'list'
   return {
     level: pick('level', SCHOOL_LEVELS),
     category: unique(params.getAll('category').map(Number).filter((n) => Number.isInteger(n) && n > 0)),
@@ -53,6 +61,8 @@ export function parseFilters(params: URLSearchParams): ContestFilters {
     age: Number.isInteger(age) && age >= 0 && age <= 150 ? age : null,
     q: (params.get('q') ?? '').trim(),
     sort: (SORTS as readonly string[]).includes(sort ?? '') ? (sort as ContestSort) : 'deadline',
+    view,
+    month: view === 'calendar' && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.get('month') ?? '') ? params.get('month') : null,
   }
 }
 
@@ -68,6 +78,10 @@ export function toSearchParams(f: ContestFilters): URLSearchParams {
   if (f.age != null) p.set('age', String(f.age))
   if (f.q) p.set('q', f.q)
   if (f.sort !== 'deadline') p.set('sort', f.sort)
+  if (f.view === 'calendar') {
+    p.set('view', 'calendar')
+    if (f.month) p.set('month', f.month)
+  }
   return p
 }
 

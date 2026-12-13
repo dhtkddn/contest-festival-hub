@@ -10,6 +10,7 @@ import {
 import { HOST_TYPE_LABEL, PARTICIPATION_LABEL, PROGRESS_MODE_LABEL, SCHOOL_LEVEL_LABEL } from '../../entities/contest/labels'
 import { contestQueries } from '../../entities/contest/queries'
 import { ToggleChip } from '../../shared/ui/Chip'
+import { isCategoryActive, toggleChild, toggleParent, withoutFamily } from './categorySelection'
 import { toggle } from './useContestFilters'
 import styles from './FilterPanel.module.css'
 
@@ -32,14 +33,31 @@ export function FilterPanel({ filters, update }: Props) {
         ))}
       </Group>
 
-      <Group title="분야">
-        {categories.data?.map((c) => (
-          <ToggleChip key={c.id} label={c.name} selected={filters.category.includes(c.id)}
-            onToggle={() => update({ category: toggle(filters.category, c.id) })} />
+      <fieldset className={styles.group}>
+        <legend className={styles.legend}>분야</legend>
+        <div className={styles.chips}>
+          {categories.data?.map((c) => (
+            <ToggleChip key={c.id} label={c.name} selected={isCategoryActive(filters.category, c)}
+              onToggle={() => update({ category: toggleParent(filters.category, c) })} />
+          ))}
+          {categories.isPending && <p className={styles.hint}>분야를 불러오는 중이에요</p>}
+          {categories.isError && <p className={styles.hint}>분야를 불러오지 못했어요</p>}
+        </div>
+        {/* 고른 대분류마다 소분류를 펼친다. 소분류를 고르면 그 대분류 전체 대신 고른 소분류만 찾는다 */}
+        {categories.data?.filter((c) => c.children.length > 0 && isCategoryActive(filters.category, c)).map((c) => (
+          <div key={c.id} className={styles.sub} role="group" aria-label={`${c.name} 세부 분야`}>
+            <p className={styles.subTitle}>{c.name} 안에서</p>
+            <div className={styles.chips}>
+              <ToggleChip label="전체" selected={filters.category.includes(c.id)}
+                onToggle={() => update({ category: [...withoutFamily(filters.category, c), c.id] })} />
+              {c.children.map((child) => (
+                <ToggleChip key={child.id} label={child.name} selected={filters.category.includes(child.id)}
+                  onToggle={() => update({ category: toggleChild(filters.category, c, child.id) })} />
+              ))}
+            </div>
+          </div>
         ))}
-        {categories.isPending && <p className={styles.hint}>분야를 불러오는 중이에요</p>}
-        {categories.isError && <p className={styles.hint}>분야를 불러오지 못했어요</p>}
-      </Group>
+      </fieldset>
 
       <Group title="참가 형태">
         {PARTICIPATION_TYPES.map((v) => (

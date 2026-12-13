@@ -52,6 +52,16 @@
 - `react-router-dom` 패키지가 없어졌다. `react-router`에서 가져오고, `RouterProvider`는 `react-router/dom`.
 - 데이터 모드: `createBrowserRouter(routes)`, 테스트는 `createMemoryRouter(routes, { initialEntries })`.
 
+## 카카오맵 JavaScript SDK (4단계, 내 주변)
+
+- 스크립트 `https://dapi.kakao.com/v2/maps/sdk.js?appkey=<JavaScript 키>&autoload=false`를 넣고 `kakao.maps.load(콜백)` 안에서 `new kakao.maps.Map(요소, { center: new kakao.maps.LatLng(위도, 경도), level })`. 마커는 `new kakao.maps.Marker({ position, map })`, 여러 점이 다 보이게는 `LatLngBounds.extend` 뒤 `map.setBounds`. (공식 문서 apis.map.kakao.com/web/documentation, Context7 2026-12-13)
+- 키는 사이트 도메인을 등록해야 동작한다. 이 작업 환경에서는 키도 없고 dapi.kakao.com도 막혀 있어 **실제 지도는 띄워 보지 못했다**. 키가 없거나 실패하면 목록만 보여 주는 경로만 확인했다.
+
+## mapshaper, topojson (지도 경로 만들기)
+
+- `mapshaper -each '식' -dissolve2 필드 copy-fields=… -simplify 5% keep-shapes -clean -o format=topojson`: 속성 계산 → 합치기 → 단순화. 명령은 `data/geo/README.md`.
+- `topojson-client`의 `merge(topology, geometries)`로 시군구를 시도 하나로 합친다(공유 경계가 사라짐). `import.meta.glob('./sigungu/*.json', { import: 'default' })`는 파일마다 따로 받는 묶음을 만든다.
+
 ## 이 작업 환경에서 알게 된 것
 
 - ghcr.io 이미지의 실제 파일 서버(pkg-containers.githubusercontent.com)는 이 클라우드 세션에서 막혀 있다. Docker Hub 이미지를 쓴다.

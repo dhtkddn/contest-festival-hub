@@ -1,12 +1,16 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { ContestRow, ContestRowSkeleton } from '../entities/contest/ContestRow'
 import { activeFilterCount, type ContestSort, EMPTY_FILTERS } from '../entities/contest/filters'
 import { contestQueries } from '../entities/contest/queries'
+import { ContestCalendar } from '../features/contest-calendar/ContestCalendar'
 import { AppliedFilters } from '../features/contest-filter/AppliedFilters'
 import { FilterPanel } from '../features/contest-filter/FilterPanel'
 import { useContestFilters } from '../features/contest-filter/useContestFilters'
 import { Button } from '../shared/ui/Button'
+import { LoadMore } from '../shared/ui/LoadMore'
+import { SearchBox } from '../shared/ui/SearchBox'
 import { Sheet } from '../shared/ui/Sheet'
 import { ErrorState, StateMessage } from '../shared/ui/StateMessage'
 import { useCurrentYear } from '../shared/lib/useCurrentYear'
@@ -26,7 +30,8 @@ export function ContestsPage() {
   const items = query.data?.pages.flatMap((p) => p.items) ?? []
   const filterCount = activeFilterCount(filters)
   const currentYear = useCurrentYear()
-  const reset = () => update({ ...EMPTY_FILTERS, q: filters.q, sort: filters.sort })
+  const calendar = filters.view === 'calendar'
+  const reset = () => update({ ...EMPTY_FILTERS, q: filters.q, sort: filters.sort, view: filters.view, month: filters.month })
 
   return (
     <div className={styles.page}>
@@ -46,21 +51,29 @@ export function ContestsPage() {
 
         <div className={styles.toolbar}>
           <p className={styles.total} aria-live="polite">
-            {total != null ? <><strong>{total.toLocaleString('ko-KR')}</strong>건</> : ' '}
+            {!calendar && total != null ? <><strong>{total.toLocaleString('ko-KR')}</strong>건</> : ' '}
           </p>
-          <label className={styles.sort}>
-            <span className="visually-hidden">정렬</span>
-            <select value={filters.sort} onChange={(e) => update({ sort: e.target.value as ContestSort })}>
-              {(Object.keys(SORT_LABEL) as ContestSort[]).map((s) => (
-                <option key={s} value={s}>{SORT_LABEL[s]}</option>
-              ))}
-            </select>
-          </label>
+          {!calendar && (
+            <label className={styles.sort}>
+              <span className="visually-hidden">정렬</span>
+              <select value={filters.sort} onChange={(e) => update({ sort: e.target.value as ContestSort })}>
+                {(Object.keys(SORT_LABEL) as ContestSort[]).map((s) => (
+                  <option key={s} value={s}>{SORT_LABEL[s]}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className={styles.views} role="group" aria-label="보기 방식">
+            <button type="button" aria-pressed={!calendar} onClick={() => update({ view: 'list', month: null })}>목록</button>
+            <button type="button" aria-pressed={calendar} onClick={() => update({ view: 'calendar' })}>달력</button>
+          </div>
         </div>
 
         <AppliedFilters filters={filters} update={update} onReset={reset} />
 
-        {query.isPending ? (
+        {calendar ? (
+          <ContestCalendar filters={filters} update={update} />
+        ) : query.isPending ? (
           <ul aria-busy="true" aria-label="공모전을 불러오는 중">
             {Array.from({ length: 6 }, (_, i) => <ContestRowSkeleton key={i} />)}
           </ul>
@@ -84,6 +97,8 @@ export function ContestsPage() {
             {query.isError && <ErrorState error={query.error} onRetry={() => query.fetchNextPage()} />}
           </>
         )}
+
+        <p className={styles.past}><Link to="/contests/past">지난 공모전 보기</Link></p>
       </section>
 
       <Sheet
@@ -110,47 +125,4 @@ function emptyHint(filterCount: number, q: string): string {
   if (filterCount > 0) return '필터를 줄여 보세요.'
   if (q) return '다른 검색어로 찾아보세요.'
   return '새 공고가 올라오면 여기에 보여요.'
-}
-
-function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {
-  const [value, setValue] = useState(initial)
-  return (
-    <form role="search" className={styles.search} onSubmit={(e) => { e.preventDefault(); onSearch(value.trim()) }}>
-      <label htmlFor="contest-q" className="visually-hidden">공모전 이름이나 주최 기관 검색</label>
-      <input id="contest-q" type="search" value={value} placeholder="공모전 이름, 주최 기관" enterKeyHint="search"
-        onChange={(e) => setValue(e.target.value)} />
-      <button type="submit" className={styles.searchButton} aria-label="검색">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20">
-          <circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <path d="M13 13l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      </button>
-    </form>
-  )
-}
-
-/**
- * 화면 끝에 닿으면 다음 쪽을 불러온다. 버튼도 남겨 두어 키보드·낭독기로도 넘길 수 있다.
- * 실패한 뒤에는 자동으로 다시 부르지 않는다(끝없이 요청하지 않도록). 그때는 "다시 불러오기"를 눌러야 한다.
- */
-function LoadMore({ loading, auto, onLoad }: { loading: boolean; auto: boolean; onLoad: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const load = useRef(onLoad)
-  useEffect(() => {
-    load.current = onLoad
-  })
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !auto || loading || typeof IntersectionObserver === 'undefined') return
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) load.current()
-    }, { rootMargin: '200px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [auto, loading])
-  return (
-    <div ref={ref} className={styles.more}>
-      <Button onClick={onLoad} disabled={loading}>{loading ? '불러오는 중이에요' : '더 보기'}</Button>
-    </div>
-  )
 }

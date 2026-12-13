@@ -8,6 +8,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -18,6 +19,7 @@ import kr.yeollimpyo.common.error.NotFoundException;
 import kr.yeollimpyo.common.time.TimeConfig;
 import kr.yeollimpyo.contest.application.ContestViews.CategoryNode;
 import kr.yeollimpyo.contest.application.ContestViews.CategoryRef;
+import kr.yeollimpyo.contest.application.ContestViews.ContestCalendar;
 import kr.yeollimpyo.contest.application.ContestViews.ContestDetail;
 import kr.yeollimpyo.contest.application.ContestViews.ContestPage;
 import kr.yeollimpyo.contest.application.ContestViews.ContestSummary;
@@ -63,6 +65,13 @@ public class ContestQueryService {
         String nextCursor = hasNext ? cursorOf(page.getLast(), sort).encode() : null;
         long total = repository.count(search, now);
         return new ContestPage(summaries(page, instant), nextCursor, total);
+    }
+
+    /** 그 달에 마감하는 공모전(CT-13). 이미 마감한 것도 달력에는 남긴다. */
+    public ContestCalendar calendar(ContestSearch search, YearMonth month) {
+        Instant now = clock.instant();
+        List<Contest> rows = repository.findEndingBetween(search, month.atDay(1), month.atEndOfMonth());
+        return new ContestCalendar(month.toString(), summaries(rows, now));
     }
 
     public ContestDetail detail(long id) {
@@ -152,6 +161,7 @@ public class ContestQueryService {
             case DEADLINE -> ContestCursor.deadline(c.getApplyEndDate(), c.getApplyEndTime(), c.getId());
             case LATEST -> ContestCursor.latest(c.getCreatedAt(), c.getId());
             case PRIZE -> ContestCursor.prize(c.getTotalPrizeKrw(), c.getId());
+            case CLOSED -> ContestCursor.closed(c.getApplyEndDate(), c.getApplyEndTime(), c.getId());
         };
     }
 }

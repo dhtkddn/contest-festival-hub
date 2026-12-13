@@ -15,7 +15,9 @@
 - API 명세 다시 쓰기: `./gradlew integrationTest --tests '*OpenApiSpecIT' -DupdateOpenApi=true` → 웹 `npm run gen:api`
 - 백엔드 실행: `cd backend && DB_PASSWORD=... APP_ENVIRONMENT=local API_DOCS_ENABLED=true ./gradlew bootRun` (8080, 명세 `/swagger-ui/index.html`). 기준 시각 고정: `APP_CLOCK_FIXED_INSTANT=2026-12-13T09:00:00+09:00`
 - 초기 데이터: `./gradlew bootRun --args='--app.command=import-initial --spring.main.web-application-type=none'`
-- 견본 200건(local·staging만): `--app.command=generate-samples` (위와 같은 방식)
+- 견본 공모전 200건 + 견본 축제 150건(local·staging만): `--app.command=generate-samples` (위와 같은 방식)
+- 공공데이터 축제(전국문화축제표준데이터 CSV): `--app.command=import-festivals --app.import.file=<경로>` (위와 같은 방식)
+- 지도 경로 다시 만들기: `cd frontend && npm run gen:map` (경계 파일은 `data/geo/README.md`)
 - 웹: `cd frontend && npm ci && npm run dev` (5173, `/api`는 8080으로 프록시)
 - 웹 확인: `npm run lint && npm run typecheck && npm test && npm run build`
 - 비밀 값 검사: `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact`
