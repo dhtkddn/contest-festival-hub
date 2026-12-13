@@ -29,6 +29,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 내 알림 설정
+         * @description 저장한 적이 없으면 기본값을 준다.
+         */
+        get: operations["settings"];
+        /** 내 알림 설정 바꾸기 */
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/bookmarks/{type}/{id}": {
         parameters: {
             query?: never;
@@ -48,6 +69,90 @@ export interface paths {
          * @description 찜하지 않았어도 성공한다.
          */
         delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/unsubscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 메일 수신 거부
+         * @description 메일 아래 링크의 값으로 이메일 알림을 끈다. 로그인이 필요 없다.
+         */
+        post: operations["unsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/device-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 푸시 받을 기기 등록
+         * @description 같은 토큰을 다시 보내면 마지막 사용 시각만 바뀐다.
+         */
+        post: operations["registerDevice"];
+        /**
+         * 푸시 받을 기기 해제
+         * @description 내 기기 토큰만 지운다. 로그아웃할 때 부른다.
+         */
+        delete: operations["unregisterDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 의견 보내기
+         * @description 한 시간에 5번까지.
+         */
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 사용 기록 보내기
+         * @description 여러 건을 묶어 보낸다(한 번에 20건, 1분에 30번까지).
+         */
+        post: operations["record"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -524,6 +629,48 @@ export interface components {
             interestCategoryIds: number[];
             interestRegionCodes: string[];
         };
+        SettingsRequest: {
+            pushEnabled: boolean;
+            emailEnabled: boolean;
+            d7: boolean;
+            d3: boolean;
+            d1: boolean;
+            d0: boolean;
+            festivalEve: boolean;
+        };
+        NotificationSettings: {
+            pushEnabled: boolean;
+            emailEnabled: boolean;
+            d7: boolean;
+            d3: boolean;
+            d1: boolean;
+            d0: boolean;
+            festivalEve: boolean;
+        };
+        UnsubscribeRequest: {
+            token: string;
+        };
+        DeviceTokenRequest: {
+            token: string;
+            /** @enum {string} */
+            platform: "ANDROID" | "WEB";
+        };
+        FeedbackRequest: {
+            message: string;
+            /** @enum {string|null} */
+            found: "FOUND" | "PARTLY" | "NOT_FOUND" | null;
+        };
+        Batch: {
+            anonId: string;
+            events: components["schemas"]["Event"][];
+        };
+        Event: {
+            /** @enum {string} */
+            type: "LIST_VIEW" | "FILTER_APPLY" | "DETAIL_VIEW" | "SCHEDULE_VIEW" | "OUTBOUND_CLICK" | "SCHOOL_LEVEL_PICK" | "NOTIFICATION_SETTING";
+            props: {
+                [key: string]: string;
+            } | null;
+        };
         SignupRequest: {
             /** Format: email */
             email: string;
@@ -839,6 +986,9 @@ export interface components {
         WithdrawRequest: {
             password: string;
         };
+        DeviceTokenRemoval: {
+            token: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -914,6 +1064,50 @@ export interface operations {
             };
         };
     };
+    settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationSettings"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationSettings"];
+                };
+            };
+        };
+    };
     add: {
         parameters: {
             query?: never;
@@ -948,6 +1142,116 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registerDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unregisterDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceTokenRemoval"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Batch"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
