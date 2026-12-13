@@ -8,6 +8,7 @@ import { useMyLevel } from '../entities/contest/useMyLevel'
 import { festivalQueries } from '../entities/festival/queries'
 import { authApi, type Me, meApi, meQueries } from '../entities/member/api'
 import { RequireMember } from '../features/auth/RequireMember'
+import { NotificationSettingsCard } from '../features/notification/NotificationSettingsCard'
 import { failureText } from '../shared/api/failureText'
 import { Button } from '../shared/ui/Button'
 import { ToggleChip } from '../shared/ui/Chip'
@@ -46,6 +47,7 @@ function Member() {
         </nav>
       </section>
       <ProfileForm me={me} />
+      <NotificationSettingsCard />
       <section className={styles.card} aria-labelledby="account-title">
         <h2 id="account-title" className={styles.h2}>계정</h2>
         <div className={styles.actions}>

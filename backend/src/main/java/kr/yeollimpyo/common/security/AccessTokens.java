@@ -4,6 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
+import java.security.GeneralSecurityException;
+import javax.crypto.Mac;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import kr.yeollimpyo.common.config.AppEnvironment;
@@ -30,9 +32,11 @@ public class AccessTokens {
 
     private final JwtEncoder encoder;
     private final JwtDecoder decoder;
+    private final byte[] secret;
 
     public AccessTokens(AppProperties props) {
-        SecretKey key = new SecretKeySpec(secret(props), "HmacSHA256");
+        this.secret = secret(props);
+        SecretKey key = new SecretKeySpec(secret, "HmacSHA256");
         this.encoder = NimbusJwtEncoder.withSecretKey(key).build();
         this.decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
     }
@@ -65,6 +69,20 @@ public class AccessTokens {
                 .build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();
+    }
+
+    /**
+     * 다른 용도(수신 거부 링크 서명 등)에 쓸 키를 서버 비밀 키에서 끌어낸다.
+     * 용도마다 키가 달라, 한 용도의 서명을 다른 용도에 돌려 쓸 수 없다.
+     */
+    public byte[] deriveKey(String purpose) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(secret, "HmacSHA256"));
+            return mac.doFinal(("derive:" + purpose).getBytes(StandardCharsets.UTF_8));
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public JwtDecoder decoder() {

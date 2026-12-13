@@ -13,7 +13,9 @@ import { MyBookmarksPage } from '../pages/MyBookmarksPage'
 import { MyCalendarPage } from '../pages/MyCalendarPage'
 import { PasswordResetConfirmPage, PasswordResetPage } from '../pages/PasswordResetPage'
 import { SignupPage } from '../pages/SignupPage'
+import { UnsubscribePage } from '../pages/UnsubscribePage'
 import { VerifyEmailPage } from '../pages/VerifyEmailPage'
+import { FeedbackPage } from '../pages/FeedbackPage'
 import { PastContestsPage } from '../pages/PastContestsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { Layout } from './Layout'
@@ -39,6 +41,8 @@ export const routes: RouteObject[] = [
       { path: 'verify-email', Component: VerifyEmailPage },
       { path: 'password-reset', Component: PasswordResetPage },
       { path: 'password-reset/confirm', Component: PasswordResetConfirmPage },
+      { path: 'unsubscribe', Component: UnsubscribePage },
+      { path: 'feedback', Component: FeedbackPage },
       { path: 'terms', Component: TermsPage },
       { path: 'privacy', Component: PrivacyPage },
       { path: '*', Component: NotFoundPage },

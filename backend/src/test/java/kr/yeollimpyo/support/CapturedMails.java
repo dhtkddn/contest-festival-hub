@@ -24,9 +24,12 @@ public class CapturedMails {
 
     public static class Mailbox implements MailPort {
         private final List<Mail> mails = new CopyOnWriteArrayList<>();
+        /** true면 메일 서버 장애처럼 보내기가 실패한다. */
+        public volatile boolean failing;
 
         @Override
         public void send(String to, String subject, String text) {
+            if (failing) throw new IllegalStateException("메일 서버에 닿지 않음(테스트)");
             mails.add(new Mail(to, subject, text));
         }
 
@@ -35,6 +38,7 @@ public class CapturedMails {
         }
 
         public void clear() {
+            failing = false;
             mails.clear();
         }
     }

@@ -39,8 +39,8 @@
 | POST | `/auth/password-resets/confirm` | 공개 | 새 비밀번호 |
 | GET, PUT | `/me` | 회원 | 닉네임, 학교급, 관심 분야·지역(시도). PUT은 전체 교체(ADR-0020) |
 | DELETE | `/me` | 회원 | 탈퇴(비밀번호 재확인) |
-| GET, PUT | `/me/notification-settings` | 회원 | 6단계 |
-| POST, DELETE | `/me/device-tokens` | 회원 | 푸시 토큰 등록·해제. 6단계 |
+| GET, PUT | `/me/notification-settings` | 회원 | 저장 전에는 기본값(ADR-0021) |
+| POST, DELETE | `/me/device-tokens` | 회원 | 푸시 토큰 등록·해제. 삭제는 내 토큰만 |
 | POST | `/notifications/unsubscribe` | 서명 토큰 | 메일 수신 거부 |
 
 ## 찜과 달력
@@ -69,9 +69,9 @@
 
 | 메서드 | 주소 | 권한 | 설명 |
 |---|---|---|---|
-| POST | `/feedback` | 공개 | 횟수 제한 |
+| POST | `/feedback` | 공개 | `{message, found}`. 한 시간 5번 |
 | POST | `/corrections` | 공개 | 정보 제보 `{targetType, targetId, ...}`. R1은 설명·근거 주소, R2부터 항목·올바른 값 추가. 횟수 제한 |
-| POST | `/events` | 공개 | 개인 식별 없는 사용 기록(묶음 전송) |
+| POST | `/events` | 공개 | 개인 식별 없는 사용 기록 `{anonId, events[≤20]}`. 1분 30번 |
 
 ## 관리자 (`/api/v1/admin/**`, 별도 경로·권한)
 

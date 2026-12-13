@@ -223,7 +223,6 @@ erDiagram
         boolean d1
         boolean d0
         boolean festival_eve
-        varchar unsubscribe_token_hash
     }
     device_token {
         bigint id PK
@@ -279,7 +278,6 @@ erDiagram
         varchar message
         varchar choice_answer
         varchar status
-        varchar ip_hash "요청 횟수 제한용, 원본 IP 저장 안 함"
     }
     admin_user {
         bigint id PK
