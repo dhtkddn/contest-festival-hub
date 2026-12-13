@@ -1,0 +1,52 @@
+# 로컬 개발용. 운영 구성(Nginx, API blue/green, 모니터링)은 9단계에서 같은 폴더에 추가한다.
+# 포트는 127.0.0.1에만 연다(같은 네트워크의 다른 기기에서 접속하지 못하게).
+name: yeollimpyo-local
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-yeollimpyo}
+      MYSQL_USER: ${DB_USERNAME:-yeollimpyo}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 deploy/compose/.env에 적어 주세요}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD를 deploy/compose/.env에 적어 주세요}
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/conf.d:/etc/mysql/conf.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # 가짜 메일함. 앱이 보낸 메일을 http://localhost:8025 에서 본다(실제로 나가지 않음).
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  mysql-data:
+  redis-data:
