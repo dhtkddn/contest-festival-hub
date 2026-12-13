@@ -10,6 +10,8 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+# 웹과 백엔드가 함께 쓰는 시험 사례(타입 검사가 읽는다)
+COPY shared/ /src/shared/
 # 카카오맵 JavaScript 키는 브라우저에 그대로 실리는 값이다(등록한 도메인에서만 동작). 비우면 지도 없이 목록만 나온다.
 ARG VITE_KAKAO_MAP_KEY=""
 RUN VITE_KAKAO_MAP_KEY="$VITE_KAKAO_MAP_KEY" npm run build
