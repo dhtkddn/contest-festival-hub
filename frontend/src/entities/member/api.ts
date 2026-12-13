@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../../shared/api/client'
 import { endSession, startSession, whenRefreshSettled } from '../../shared/auth/session'
+import { forgetPushToken } from '../../shared/native/push'
 
 export type Me = Schemas['Me']
 export type NotificationSettings = Schemas['NotificationSettings']
@@ -56,6 +57,7 @@ export const authApi = {
   logout: async () => {
     try {
       await whenRefreshSettled()
+      await forgetPushToken() // 앱: 이 기기로 앞 사람의 알림이 가지 않게
       await api.POST('/api/v1/auth/logout')
     } finally {
       endSession() // 서버에 닿지 못해도 이 기기에서는 로그아웃한다

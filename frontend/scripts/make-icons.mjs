@@ -1,4 +1,5 @@
-// 홈 화면 아이콘과 공유 미리보기 기본 이미지를 만든다(생성 파일: public/icons/*, public/og-image.png).
+// 홈 화면 아이콘, 공유 미리보기 기본 이미지, Android 앱 아이콘을 만든다
+// (생성 파일: public/icons/*, public/og-image.png, ../mobile/android/app/src/main/res/mipmap-*/ic_launcher*.png).
 // 실행: npm run gen:icons. 글자는 Pretendard(SIL OFL 1.1), 색은 tokens.css의 주 색상.
 import { readFileSync, mkdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -39,6 +40,24 @@ const targets = [
   { file: 'icons/apple-touch-icon.png', width: 180, height: 180, html: icon(180, { radius: 0, scale: 0.6 }) },
   { file: 'og-image.png', width: 1200, height: 630, html: og },
 ]
+
+// Android: 옛 방식 아이콘(48dp)과 적응형 아이콘의 앞 그림(108dp, 바탕은 res/values의 색). 밀도별 배수.
+const res = '../../mobile/android/app/src/main/res'
+function foreground(size) {
+  // 적응형 아이콘은 가운데 66%만 항상 보인다. 글자를 그 안에 둔다
+  return `<style>${base}
+    body { align-items: center; justify-content: center; background: transparent; font-size: ${Math.round(size * 0.34)}px; line-height: 1; }
+  </style><div>열</div>`
+}
+for (const [density, scale] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]]) {
+  const legacy = Math.round(48 * scale)
+  const adaptive = Math.round(108 * scale)
+  targets.push(
+    { file: `${res}/mipmap-${density}/ic_launcher.png`, width: legacy, height: legacy, html: icon(legacy, { radius: Math.round(legacy * 0.2), scale: 0.6 }), transparent: true },
+    { file: `${res}/mipmap-${density}/ic_launcher_round.png`, width: legacy, height: legacy, html: icon(legacy, { radius: legacy / 2, scale: 0.56 }), transparent: true },
+    { file: `${res}/mipmap-${density}/ic_launcher_foreground.png`, width: adaptive, height: adaptive, html: foreground(adaptive), transparent: true },
+  )
+}
 
 mkdirSync(resolve(root, 'public/icons'), { recursive: true })
 const browser = await chromium.launch()

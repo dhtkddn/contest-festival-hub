@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { isNativeApp } from '../native/platform'
 
 /**
  * 개인 식별 없는 사용 기록(브리프 3.2절 확인 지표용).
@@ -57,8 +58,9 @@ export function flush() {
   const body = JSON.stringify({ anonId: id, events })
   const url = `${baseUrl}/api/v1/events`
   try {
-    // 화면을 떠나는 중에도 보내지게 한다
-    if (navigator.sendBeacon?.(url, new Blob([body], { type: 'application/json' }))) return
+    // 화면을 떠나는 중에도 보내지게 한다. 앱에서는 sendBeacon이 기기의 HTTP 기능을 타지 않아
+    // 서버(다른 주소)에 닿지 못하고도 성공으로 답하므로 fetch만 쓴다
+    if (!isNativeApp() && navigator.sendBeacon?.(url, new Blob([body], { type: 'application/json' }))) return
     void globalThis.fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {})
   } catch {
     // 기록은 없어도 된다

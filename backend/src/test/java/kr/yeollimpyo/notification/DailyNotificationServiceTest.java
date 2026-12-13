@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import kr.yeollimpyo.common.config.AppProperties;
 import kr.yeollimpyo.common.push.NoopPushSender;
+import kr.yeollimpyo.common.push.PushPort;
 import kr.yeollimpyo.common.security.AccessTokens;
 import kr.yeollimpyo.notification.application.DailyNotificationService;
 import kr.yeollimpyo.notification.application.DailyNotificationService.Result;
@@ -72,5 +73,48 @@ class DailyNotificationServiceTest {
         assertThat(sentTo).containsExactly("b@example.org");
         assertThat(result.mails()).isEqualTo(1);
         verify(repository).mark(any(), anyBoolean());
+    }
+
+    /** 푸시가 어느 화면 경로를 달고 나갔는지 적어 두는 가짜 */
+    static class RecordingPush implements PushPort {
+        final List<String> links = new ArrayList<>();
+
+        @Override
+        public boolean configured() {
+            return true;
+        }
+
+        @Override
+        public List<String> send(List<String> tokens, String title, String body, String link) {
+            links.add(link);
+            return List.of();
+        }
+    }
+
+    private RecordingPush runWithPush(List<Candidate> candidates) {
+        RecordingPush push = new RecordingPush();
+        when(repository.contestCandidates(any())).thenReturn(candidates);
+        when(repository.deviceTokens(anyLong())).thenReturn(List.of("기기-토큰"));
+        when(repository.claim(anyString(), anyLong(), any(), any(), anyString(), anyLong(), anyString(), any())).thenReturn(true);
+        new DailyNotificationService(repository, (to, subject, text) -> {}, push,
+                new UnsubscribeTokens(new AccessTokens(props)), props).run(NINE);
+        return push;
+    }
+
+    @Test
+    void aPushAboutOneContestOpensThatContest() {
+        RecordingPush push = runWithPush(List.of(tomorrow(1, "a@example.org")));
+
+        assertThat(push.links).containsExactly("/contests/10"); // 브리프 10절: 알림을 누르면 해당 공모전 상세로
+    }
+
+    @Test
+    void aPushAboutSeveralItemsOpensTheCalendar() {
+        Candidate other = new Candidate(1, "a@example.org", NotificationSettings.DEFAULT, "CONTEST", 11, "다른 공모전",
+                LocalDate.parse("2026-12-14"), null);
+
+        RecordingPush push = runWithPush(List.of(tomorrow(1, "a@example.org"), other));
+
+        assertThat(push.links).containsExactly("/me/calendar"); // 한 화면으로 정할 수 없으면 내 달력
     }
 }

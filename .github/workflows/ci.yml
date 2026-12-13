@@ -48,6 +48,35 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  android:
+    name: android (debug apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Capacitor 9 CLI는 Node 24 이상, Android Gradle Plugin은 JDK 21 이상이 필요하다
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+        working-directory: frontend
+      # 서버 주소 없이 만드는 확인용 빌드. 실제 배포용은 docs/app-release.md의 절차로 만든다
+      - run: npm run build:app
+        working-directory: frontend
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: yeollimpyo-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
   secrets:
     name: secret scan (gitleaks)
     runs-on: ubuntu-latest

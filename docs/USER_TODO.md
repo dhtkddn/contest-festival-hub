@@ -8,7 +8,7 @@
 | 번호 | 할 일 | 언제까지 | 비용 | 예상 시간 |
 |---|---|---|---|---|
 | U7 | Google Play Console 개인 계정 가입과 본인 확인. 확인 심사에 며칠 걸릴 수 있다 | **4단계 시작 전(4주차)**. 5주차에 비공개 테스트를 시작해야 함 | 등록비 25달러로 알려짐(미확인) | 1시간 + 대기 |
-| U13 | Android 업로드 서명 키 생성(스크립트는 내가 4단계에 제공), 안전한 곳에 보관 | 5주차(비공개 테스트 첫 빌드 전) | 0 | 10분 |
+| U13 | Android 업로드 서명 키 만들기: `mobile/scripts/make-keystore.sh <저장소 밖 경로>`(비밀번호는 실행 중에 직접 입력). 파일과 비밀번호를 안전한 곳 두 군데에 보관. 잃으면 같은 앱으로 다시 올릴 수 없다. 절차는 `docs/app-release.md` | 비공개 테스트 첫 빌드 전 | 0 | 10분 |
 | U10 | 비공개 테스트 테스터 12명 모으기(**지금 시작**: 가족·지인에게 미리 부탁, Google 계정 이메일을 받아 둠), 14일 연속 참여 유지 | 명단은 4주차까지, 참여는 5주차 시작 ~ 7주차 끝 | 0 | |
 
 비공개 테스트 규칙(공식): 2023-11-13 이후 만든 개인 계정은 테스터 12명 이상이 14일 연속 참여한 뒤에 프로덕션 신청 가능. https://support.google.com/googleplay/android-developer/answer/14151465
@@ -21,9 +21,10 @@
 | U1 | Oracle Cloud 가입, A1 인스턴스(2 OCPU, 12GB, Ubuntu) 생성 | 1단계 중(1주차). 실제 사용은 9단계 | 0 (카드 등록 필요) | 1시간 |
 | ~~U3~~ | ~~초기 데이터 스프레드시트 전달~~ 완료(2026-12-13). 지난 회차 38건 탭이 있으면 추가로 전달 | R3 전 | 0 | 5분 |
 | U4 | 공공데이터포털(data.go.kr) 가입 → "전국문화축제표준데이터" 검색 → **CSV 파일 내려받기** → 파일을 저에게 주거나, 서버에서 `--app.command=import-festivals --app.import.file=<파일 경로>` 실행(방법은 CLAUDE.md "명령"). **2026-12-13 파일 받음, 로컬에서 실행 확인(추가 1361, 갱신 21, 건너뜀 8).** 운영 서버에 넣을 때는 그 무렵 파일을 새로 내려받아 다시 실행 | 받음. 운영 반영은 9단계 | 0 | 15분 |
-| U5 | 카카오 개발자(developers.kakao.com) 앱 등록 → 앱 키의 **JavaScript 키** 복사 → 플랫폼에 사이트 도메인 등록(로컬 확인은 `http://localhost:5173`) → `frontend/.env.local`에 `VITE_KAKAO_MAP_KEY=키`. 없으면 "내 주변 축제"는 지도 없이 거리순 목록만 나온다 | 9단계 전(급하지 않음) | 0 (한도 미확인) | 20분 |
+| U5 | 카카오 개발자(developers.kakao.com) 앱 등록 → 앱 키의 **JavaScript 키** 복사 → 플랫폼에 사이트 도메인 등록(로컬 확인은 `http://localhost:5173`, 앱은 `https://localhost`, 9단계에 운영 도메인) → `frontend/.env.local`에 `VITE_KAKAO_MAP_KEY=키`. 없으면 "내 주변 축제"는 지도 없이 거리순 목록만 나온다 | 9단계 전(급하지 않음) | 0 (한도 미확인) | 20분 |
 | U6 | 메일 서비스(Brevo) 가입, SMTP 키 발급. 도메인 구입 후 SPF·DKIM 설정. 서버 환경 변수 `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH=true`, `MAIL_SMTP_STARTTLS=true`, `MAIL_FROM`에 넣는다. 가입·재설정 메일은 로컬 Mailpit으로 확인했고 실제 서비스로는 아직 못 보내 봤다 | 9단계 전. 로컬은 Mailpit이라 없어도 진행 | 0 | 30분 |
-| U8 | Firebase 프로젝트 생성, Android 앱 등록, `google-services.json`과 서버용 서비스 계정 키 | 6단계 전(5주차) | 0 | 30분 |
+| U8 | Firebase(console.firebase.google.com) 프로젝트 만들기 → Android 앱 추가(패키지 이름 `kr.yeollimpyo.app`) → `google-services.json`을 내려받아 `mobile/android/app/`에 둔다(저장소에는 올라가지 않는다) → 프로젝트 설정 > 서비스 계정 > "새 비공개 키 생성"으로 받은 JSON을 서버의 저장소 밖 경로에 두고 `FCM_CREDENTIALS_FILE=<경로>`. 두 파일 모두 저에게 보내지 않는다. 없으면 앱은 뜨지만 푸시는 오지 않는다 | **지금(7단계 기기 확인에 필요)** | 0 | 30분 |
+| U17 | 앱을 기기에서 확인: Node 24, JDK 21, Android Studio 설치 → `docs/app-release.md`대로 확인용 APK를 만들어 휴대폰에 설치(또는 GitHub Actions의 `yeollimpyo-debug-apk` 산출물) → 같은 문서의 "기기에서 확인할 것" 9가지를 해 보고 결과를 알려 준다. **7단계 완료 조건(푸시와 딥링크 확인)이 이것이다. 저는 이 환경에서 기기를 띄울 수 없다** | 9단계 전 | 0 | 1시간 |
 | U12 | Sentry, GA4 가입 | 6단계 전(5주차) | 0 (Sentry 무료 등급 미확인) | 20분 |
 | U9 | 실제 공모전 100건 이상 입력(관리자 화면 또는 CSV) | 9단계 전(6~8주차) | 0 | 3~4시간 |
 | U2 | 이름 "열림표"의 상표(KIPRIS) 확인, 도메인 구입 | 9단계 전(7주차) | 미확인 | 20분 |
