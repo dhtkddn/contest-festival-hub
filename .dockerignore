@@ -1,0 +1,13 @@
+# 이미지에 필요한 것은 backend/와 frontend/의 소스뿐이다. 비밀 값이 든 파일이 딸려 들어가지 않게 나머지는 뺀다.
+*
+!backend/
+!frontend/
+backend/build/
+backend/.gradle/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
