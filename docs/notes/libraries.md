@@ -74,3 +74,18 @@
 ## 이 작업 환경에서 알게 된 것
 
 - ghcr.io 이미지의 실제 파일 서버(pkg-containers.githubusercontent.com)는 이 클라우드 세션에서 막혀 있다. Docker Hub 이미지를 쓴다.
+
+## Capacitor 9 (7단계, Android 앱)
+
+- CLI(`@capacitor/cli` 9.2)는 Node 24 이상이 있어야 돈다. 웹만 빌드할 때는 Node 22로 된다. Android 쪽은 AGP 9.4, Gradle 9.8, JDK 21, minSdk 26. (Context7 `/ionic-team/capacitor-docs`, 2026-12-13)
+- 설정 파일에서 `android.path`로 Android 프로젝트 위치를 바꿀 수 있다(`../mobile/android`).
+- `plugins.CapacitorHttp.enabled = true`면 `fetch`·`XMLHttpRequest`가 기기의 HTTP로 나간다. `CapacitorCookies.enabled = true`면 `document.cookie`와 기기 쿠키 저장소가 이어진다. **기기에서 리프레시 쿠키가 실제로 유지되는지는 아직 못 봤다.**
+- 푸시(`@capacitor/push-notifications`): `checkPermissions` → `requestPermissions` → `register()` → `registration` 이벤트의 `token.value`. 누름은 `pushNotificationActionPerformed`의 `notification.data`. `google-services.json`이 `mobile/android/app/`에 없으면 Gradle이 구글 서비스 플러그인을 붙이지 않고, 그 상태에서 `register()`를 부르면 실패한다.
+- 뒤로 가기(`@capacitor/app`): `App.addListener('backButton', ({ canGoBack }) => …)`, 앱 내리기는 `App.minimizeApp()`.
+
+## FCM HTTP v1 (7단계, 서버)
+
+- 접근 토큰: 서비스 계정 키의 `client_email`·`private_key`로 RS256 JWT(`iss`, `scope=https://www.googleapis.com/auth/firebase.messaging`, `aud=token_uri`, `iat`, `exp` 1시간 이내)를 만들어 `token_uri`에 `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer`로 보낸다.
+- 보내기: `POST https://fcm.googleapis.com/v1/projects/{project_id}/messages:send`, 본문 `{ "message": { "token", "notification": { "title", "body" }, "data": { … } } }`. `data` 값은 모두 문자열.
+- 오류: 404 `UNREGISTERED`는 토큰 삭제, 400 `INVALID_ARGUMENT`는 내용 오류일 수 있어 삭제하지 않음, 429·5xx는 나중에 다시. (firebase.google.com/docs/cloud-messaging, 2026-12-13)
+- 실제 FCM으로는 보내 보지 못했다(Firebase 프로젝트 없음, U8). 로컬 가짜 서버로 요청 모양과 오류 처리만 확인했다.

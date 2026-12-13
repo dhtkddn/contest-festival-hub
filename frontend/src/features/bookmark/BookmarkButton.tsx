@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { type BookmarkType, meApi, meQueries } from '../../entities/member/api'
 import { useSession } from '../../shared/auth/session'
+import { askPushAfterBookmark } from '../../shared/native/push'
 import { Button } from '../../shared/ui/Button'
 import { GuardianNote } from '../auth/GuardianNote'
 import { LoginLink } from '../auth/RequireMember'
@@ -32,6 +33,10 @@ export function BookmarkButton({ type, id }: { type: BookmarkType; id: number })
       return { previous }
     },
     onError: (_error, _next, context) => client.setQueryData(idsKey, context?.previous),
+    // 앱: 알림 권한은 처음 찜했을 때 묻는다(브리프 10절). 웹에서는 아무 일도 없다
+    onSuccess: (_data, next) => {
+      if (next) void askPushAfterBookmark().catch(() => undefined)
+    },
     // 찜 목록과 내 달력도 다시 받게 한다
     onSettled: () => client.invalidateQueries({ queryKey: ['me'] }),
   })

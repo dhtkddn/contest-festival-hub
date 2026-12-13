@@ -144,9 +144,19 @@ public class DailyNotificationService {
         if (claimed.isEmpty()) return false;
         List<String> dead = new ArrayList<>();
         boolean sent = deliver(claimed, Channel.PUSH,
-                () -> dead.addAll(push.send(tokens, "찜한 일정 알림", pushBody(claimed), "/me/calendar")));
+                () -> dead.addAll(push.send(tokens, "찜한 일정 알림", pushBody(claimed), pushPath(claimed))));
         if (sent) repository.deleteDeviceTokens(dead);
         return sent;
+    }
+
+    /** 알림을 눌렀을 때 열 화면. 한 건에 대한 알림이면 그 상세, 여러 건이면 내 달력(브리프 10절). */
+    static String pushPath(List<Item> items) {
+        List<String> paths = items.stream().map(i -> switch (i.candidate().targetType()) {
+            case "CONTEST" -> "/contests/" + i.candidate().targetId();
+            case "FESTIVAL" -> "/festivals/" + i.candidate().targetId();
+            default -> "/me/calendar";
+        }).distinct().toList();
+        return paths.size() == 1 ? paths.getFirst() : "/me/calendar";
     }
 
     /**

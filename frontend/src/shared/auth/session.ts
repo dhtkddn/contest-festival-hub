@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { isNativeApp } from '../native/platform'
 
 /**
  * 로그인 상태(ADR-0020). 액세스 토큰은 메모리에만 둔다(저장소에 넣지 않는다).
@@ -27,6 +28,8 @@ const RETRY_DELAY_MS = 400
 const HINT_COOKIE = 'session_hint'
 
 function hasSessionHint(): boolean {
+  // 앱에서는 쿠키가 기기 저장소에 있어 화면에서 보이지 않는다. 한 번 물어본다(없으면 401로 끝난다)
+  if (isNativeApp()) return true
   return typeof document !== 'undefined' && document.cookie.split('; ').some((c) => c.startsWith(`${HINT_COOKIE}=`))
 }
 
@@ -129,6 +132,11 @@ export function sessionStatus(): SessionStatus {
 function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => listeners.delete(listener)
+}
+
+/** 화면 밖(앱 푸시 등록)에서 로그인 상태 변화를 듣는다. */
+export function subscribeSession(listener: () => void): () => void {
+  return subscribe(listener)
 }
 
 export function useSession(): SessionStatus {

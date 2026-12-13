@@ -19,7 +19,10 @@
   position: sticky;
   top: 0;
   z-index: 10;
+  /* 앱은 화면이 상태 표시줄 아래까지 그려진다. 그만큼 위를 비운다(웹에서는 0) */
+  box-sizing: content-box;
   height: var(--header-h);
+  padding-top: env(safe-area-inset-top);
   background: var(--page);
 }
 

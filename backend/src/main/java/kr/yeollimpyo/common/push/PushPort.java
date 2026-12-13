@@ -2,7 +2,7 @@ package kr.yeollimpyo.common.push;
 
 import java.util.List;
 
-/** 앱 푸시 보내기. 실제 연결(FCM)은 앱을 만드는 7단계에서 붙인다. */
+/** 앱 푸시 보내기. 실제 연결은 FcmPushSender(ADR-0023). */
 public interface PushPort {
 
     /** 푸시 서비스 설정이 되어 있는지. 아니면 푸시 수단은 건너뛴다. */
