@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -53,7 +55,7 @@ public class AdminContentRepository {
                        is_sample AS sample, updated_at
                 FROM contest WHERE (:q IS NULL OR title LIKE :q OR host_name LIKE :q)
                 ORDER BY id DESC LIMIT :size OFFSET :offset""")
-                .param("q", like).param("size", size).param("offset", page * size).query(Row.class).list();
+                .param("q", like).param("size", size).param("offset", (long) page * size).query(Row.class).list();
         return new Page(items, total);
     }
 
@@ -87,17 +89,19 @@ public class AdminContentRepository {
                     benefits = :benefits, apply_method = :method, entry_fee = :fee, internal_note = :note,
                     source_url = :source, last_verified_on = :verified, updated_by = :by
                 WHERE id = :id"""), c, by).param("id", id).update();
+        Map<String, LinkState> kept = linkStates("contest_link", "contest_id", id);
         for (String table : List.of("contest_category", "contest_target", "contest_participation", "contest_host_type",
                 "contest_region_restriction", "contest_schedule", "contest_link")) {
             jdbc.sql("DELETE FROM " + table + " WHERE contest_id = ?").param(id).update();
         }
         insertContestChildren(id, c);
+        restoreLinkStates("contest_link", "contest_id", id, kept);
     }
 
     private static JdbcClient.StatementSpec contestParams(JdbcClient.StatementSpec spec, ContestInput c, String by) {
         return spec.param("title", c.title().strip())
                 .param("host", c.hostName().strip())
-                .param("organizer", c.organizerName())
+                .param("organizer", text(c.organizerName()))
                 .param("teamMin", c.teamMin())
                 .param("teamMax", c.teamMax())
                 .param("recruit", c.recruitCount())
@@ -108,16 +112,16 @@ public class AdminContentRepository {
                 .param("firstCome", c.firstCome())
                 .param("ageMin", c.ageMin())
                 .param("ageMax", c.ageMax())
-                .param("regionText", c.regionRestrictionText())
+                .param("regionText", text(c.regionRestrictionText()))
                 .param("affRestricted", c.affiliationRestricted())
-                .param("affText", c.affiliationText())
-                .param("eligibility", c.eligibilityRaw())
+                .param("affText", text(c.affiliationText()))
+                .param("eligibility", text(c.eligibilityRaw()))
                 .param("prize", c.totalPrizeKrw())
-                .param("benefits", c.benefits())
-                .param("method", c.applyMethod())
-                .param("fee", c.entryFee())
-                .param("note", c.internalNote())
-                .param("source", c.sourceUrl())
+                .param("benefits", text(c.benefits()))
+                .param("method", text(c.applyMethod()))
+                .param("fee", text(c.entryFee()))
+                .param("note", text(c.internalNote()))
+                .param("source", text(c.sourceUrl()))
                 .param("verified", c.lastVerifiedOn())
                 .param("by", by);
     }
@@ -139,7 +143,7 @@ public class AdminContentRepository {
                     INSERT INTO contest_schedule (contest_id, kind, label, start_date, end_date, at_time, method,
                         method_text, place, memo, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                     .params(id, s.kind().name(), s.label().strip(), s.startDate(), s.endDate(), s.atTime(),
-                            s.method() == null ? null : s.method().name(), s.methodText(), s.place(), s.memo(), ++order)
+                            s.method() == null ? null : s.method().name(), text(s.methodText()), text(s.place()), text(s.memo()), ++order)
                     .update();
         }
         for (ContestLinkInput link : c.links()) {
@@ -201,7 +205,7 @@ public class AdminContentRepository {
                        is_sample AS sample, updated_at
                 FROM festival WHERE (:q IS NULL OR name LIKE :q OR place LIKE :q)
                 ORDER BY id DESC LIMIT :size OFFSET :offset""")
-                .param("q", like).param("size", size).param("offset", page * size).query(Row.class).list();
+                .param("q", like).param("size", size).param("offset", (long) page * size).query(Row.class).list();
         return new Page(items, total);
     }
 
@@ -224,23 +228,56 @@ public class AdminContentRepository {
 
     public void updateFestival(long id, FestivalInput f, String by) {
         festivalParams(jdbc.sql("""
-                UPDATE festival SET name = :name, sido_code = :sido, sigungu_code = :sigungu, sigungu_name = NULL,
+                UPDATE festival SET name = :name,
+                    sigungu_name = CASE WHEN :sigungu IS NULL AND sido_code = :sido THEN sigungu_name ELSE NULL END,
+                    sido_code = :sido, sigungu_code = :sigungu,
                     place = :place, road_address = :road, jibun_address = :jibun, latitude = :lat, longitude = :lng,
                     start_date = :start, end_date = :end, opening_hours = :hours, fee = :fee, contact = :contact,
                     organizer = :organizer, note = :note, source_url = :sourceUrl, last_verified_on = :verified,
                     updated_by = :by
                 WHERE id = :id"""), f, by).param("id", id).update();
+        Map<String, LinkState> kept = linkStates("festival_link", "festival_id", id);
         jdbc.sql("DELETE FROM festival_link WHERE festival_id = ?").param(id).update();
         insertFestivalLinks(id, f);
+        restoreLinkStates("festival_link", "festival_id", id, kept);
+    }
+
+    // ---- 링크의 확인일·점검 기록 (수정은 링크를 지웠다 다시 넣으므로, 주소가 그대로인 링크의 기록은 옮겨 준다)
+
+    private record LinkState(@Nullable LocalDate verifiedOn, @Nullable LocalDateTime lastCheckedAt,
+                             @Nullable Integer lastStatus, int failCount) {}
+
+    /** @param table, owner 코드에서만 넘긴다 */
+    private Map<String, LinkState> linkStates(String table, String owner, long id) {
+        Map<String, LinkState> states = new HashMap<>();
+        jdbc.sql("SELECT url, verified_on, last_checked_at, last_status, fail_count FROM " + table + " WHERE " + owner + " = ?")
+                .param(id)
+                .query(rs -> {
+                    states.put(rs.getString("url"), new LinkState(rs.getObject("verified_on", LocalDate.class),
+                            rs.getObject("last_checked_at", LocalDateTime.class), (Integer) rs.getObject("last_status"),
+                            rs.getInt("fail_count")));
+                });
+        return states;
+    }
+
+    private void restoreLinkStates(String table, String owner, long id, Map<String, LinkState> states) {
+        states.forEach((url, st) -> jdbc.sql("UPDATE " + table
+                        + " SET verified_on = ?, last_checked_at = ?, last_status = ?, fail_count = ? WHERE " + owner + " = ? AND url = ?")
+                .params(st.verifiedOn(), st.lastCheckedAt(), st.lastStatus(), st.failCount(), id, url).update());
+    }
+
+    /** 빈칸만 있는 글자는 모르는 값으로 본다(null). */
+    private static @Nullable String text(@Nullable String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private static JdbcClient.StatementSpec festivalParams(JdbcClient.StatementSpec spec, FestivalInput f, String by) {
         return spec.param("name", f.name().strip()).param("sido", f.sidoCode()).param("sigungu", f.sigunguCode())
-                .param("place", f.place()).param("road", f.roadAddress()).param("jibun", f.jibunAddress())
+                .param("place", text(f.place())).param("road", text(f.roadAddress())).param("jibun", text(f.jibunAddress()))
                 .param("lat", f.latitude()).param("lng", f.longitude()).param("start", f.startDate())
-                .param("end", f.endDate()).param("hours", f.openingHours()).param("fee", f.fee())
-                .param("contact", f.contact()).param("organizer", f.organizer()).param("note", f.note())
-                .param("sourceUrl", f.sourceUrl()).param("verified", f.lastVerifiedOn()).param("by", by);
+                .param("end", f.endDate()).param("hours", text(f.openingHours())).param("fee", text(f.fee()))
+                .param("contact", text(f.contact())).param("organizer", text(f.organizer())).param("note", text(f.note()))
+                .param("sourceUrl", text(f.sourceUrl())).param("verified", f.lastVerifiedOn()).param("by", by);
     }
 
     private void insertFestivalLinks(long id, FestivalInput f) {

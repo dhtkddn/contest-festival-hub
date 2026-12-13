@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import kr.yeollimpyo.common.web.WebUrls;
 import kr.yeollimpyo.importer.sheet.ContestRow;
 import kr.yeollimpyo.importer.sheet.ContestRowMapper;
 import kr.yeollimpyo.importer.sheet.FestivalRow;
@@ -143,7 +144,13 @@ public class InitialDataImporter {
             try {
                 ContestRow row = mapper.map(raws.get(i));
                 String key = "sheet:" + row.sheetId();
-                if (fresh.containsKey(key)) {
+                // 관리자 화면의 등록과 같은 규칙: 링크는 http·https만(신청 단추에 그대로 쓰인다)
+                String badUrl = java.util.stream.Stream.concat(row.links().stream().map(l -> l.url()),
+                                java.util.stream.Stream.ofNullable(row.sourceUrl()))
+                        .map(WebUrls::problem).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+                if (badUrl != null) {
+                    errors.add((i + 2) + "행: " + badUrl);
+                } else if (fresh.containsKey(key)) {
                     errors.add((i + 2) + "행: 공모전 ID '" + row.sheetId() + "'가 파일 안에서 겹칩니다");
                 } else if (existsContest(key)) {
                     existing++;

@@ -12,6 +12,7 @@ import kr.yeollimpyo.admin.application.AdminInputs.ScheduleInput;
 import kr.yeollimpyo.admin.infra.AdminContentRepository;
 import kr.yeollimpyo.admin.infra.AdminContentRepository.Page;
 import kr.yeollimpyo.common.error.BadRequestException;
+import kr.yeollimpyo.common.web.WebUrls;
 import kr.yeollimpyo.common.error.NotFoundException;
 import kr.yeollimpyo.common.security.CurrentAdmin;
 import kr.yeollimpyo.region.application.RegionDirectory;
@@ -51,12 +52,14 @@ public class AdminContentService {
         this.clock = clock;
     }
 
+    private static final int MAX_PAGE = 100_000;
+
     public Page contests(@Nullable String q, int page) {
-        return repository.contests(q, Math.max(0, page), PAGE_SIZE);
+        return repository.contests(q, Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE);
     }
 
     public Page festivals(@Nullable String q, int page) {
-        return repository.festivals(q, Math.max(0, page), PAGE_SIZE);
+        return repository.festivals(q, Math.clamp(page, 0, MAX_PAGE), PAGE_SIZE);
     }
 
     public ContestInput contest(long id) {
@@ -162,16 +165,7 @@ public class AdminContentService {
 
     /** 화면에서 링크로 쓰이므로 http·https 주소만 받는다(javascript: 같은 주소 차단). */
     static void requireWebUrl(@Nullable String url) {
-        if (url == null || url.isBlank()) return;
-        try {
-            URI uri = new URI(url.strip());
-            String scheme = uri.getScheme();
-            if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))
-                    || uri.getHost() == null) {
-                throw new BadRequestException("주소는 http:// 또는 https://로 시작해야 해요: " + url);
-            }
-        } catch (URISyntaxException e) {
-            throw new BadRequestException("주소 형식이 올바르지 않아요: " + url);
-        }
+        String problem = WebUrls.problem(url);
+        if (problem != null) throw new BadRequestException(problem);
     }
 }

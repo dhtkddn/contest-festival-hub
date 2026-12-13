@@ -81,7 +81,7 @@ public class SafeLinkProbe {
                 String location = response.headers().firstValue("Location").orElse(null);
                 if (location == null) return new Result(Outcome.HTTP_ERROR, status);
                 try {
-                    uri = uri.resolve(location.strip());
+                    uri = uri.resolve(encodeIllegal(location.strip()));
                 } catch (IllegalArgumentException e) {
                     return new Result(Outcome.BLOCKED, status);
                 }
@@ -90,6 +90,27 @@ public class SafeLinkProbe {
             return new Result(status < 400 ? Outcome.OK : Outcome.HTTP_ERROR, status);
         }
         return new Result(Outcome.TOO_MANY_REDIRECTS, 0);
+    }
+
+    /**
+     * Location에 한글이나 빈칸이 그대로 들어 있는 사이트가 많다. 그런 글자만 퍼센트 표기로 바꾼다.
+     * HTTP 클라이언트는 헤더를 ISO-8859-1로 읽으므로, 모든 글자가 그 범위면 서버가 보낸 바이트를 그대로 되살려 쓴다.
+     */
+    static String encodeIllegal(String location) {
+        boolean rawBytes = location.chars().allMatch(c -> c <= 0xff);
+        byte[] bytes = location.getBytes(rawBytes ? java.nio.charset.StandardCharsets.ISO_8859_1
+                : java.nio.charset.StandardCharsets.UTF_8);
+        StringBuilder b = new StringBuilder();
+        for (byte raw : bytes) {
+            int c = raw & 0xff;
+            if (c <= 0x20 || c >= 0x7f || "\"<>\\^`{|}".indexOf(c) >= 0) {
+                b.append('%').append(Character.toUpperCase(Character.forDigit(c >> 4, 16)))
+                        .append(Character.toUpperCase(Character.forDigit(c & 0xf, 16)));
+            } else {
+                b.append((char) c);
+            }
+        }
+        return b.toString();
     }
 
     private HttpResponse<Void> send(URI uri, String method) throws IOException, InterruptedException {

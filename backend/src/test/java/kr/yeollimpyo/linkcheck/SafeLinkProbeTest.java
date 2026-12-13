@@ -127,6 +127,17 @@ class SafeLinkProbeTest {
     }
 
     @Test
+    void aRedirectWithRawKoreanOrSpacesIsStillFollowed() {
+        assertThat(SafeLinkProbe.encodeIllegal("/공고 보기?id=1&q=a%20b#top")).isEqualTo("/%EA%B3%B5%EA%B3%A0%20%EB%B3%B4%EA%B8%B0?id=1&q=a%20b#top");
+        // 실제 서버는 UTF-8 바이트를 그대로 보내고, 클라이언트는 그것을 ISO-8859-1 글자로 읽는다
+        String asReceived = new String("/공고 보기".getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.ISO_8859_1);
+        assertThat(SafeLinkProbe.encodeIllegal(asReceived)).isEqualTo("/%EA%B3%B5%EA%B3%A0%20%EB%B3%B4%EA%B8%B0");
+        route("/to-korean", 302, asReceived);
+        route("/공고 보기", 200, null);
+        assertThat(lenient().check(base + "/to-korean").alive()).isTrue();
+    }
+
+    @Test
     void permittedLooksAtEveryResolvedAddress() {
         SafeLinkProbe probe = new SafeLinkProbe();
         assertThat(probe.permitted(URI.create("http://localhost/"))).isFalse();

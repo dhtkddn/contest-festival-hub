@@ -205,6 +205,13 @@ class AdminContentIT {
         assertThat(refused.get("applied").asBoolean()).isFalse();
         assertThat(jdbc.sql("SELECT COUNT(*) FROM contest").query(Long.class).single()).isZero();
 
+        // 신청 링크가 http·https가 아닌 행도 같은 이유로 전체를 넣지 않는다(화면 등록과 같은 규칙)
+        String script = csv + lines[1].replaceFirst("K0001", "K9998").replaceFirst("https?://[^,\"]+", "javascript:alert(1)") + "\n";
+        JsonNode scripted = admin.body(csv("/api/v1/admin/imports/contests?dryRun=false", script.getBytes(StandardCharsets.UTF_8)));
+        assertThat(scripted.get("errors").toString()).contains("http://");
+        assertThat(scripted.get("applied").asBoolean()).isFalse();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM contest").query(Long.class).single()).isZero();
+
         JsonNode applied = admin.body(csv("/api/v1/admin/imports/contests?dryRun=false", csv.getBytes(StandardCharsets.UTF_8)));
         assertThat(applied.get("applied").asBoolean()).isTrue();
         assertThat(jdbc.sql("SELECT COUNT(*) FROM contest").query(Long.class).single()).isEqualTo(12);
@@ -220,6 +227,53 @@ class AdminContentIT {
         assertThat(csv("/api/v1/admin/imports/festivals", "이름,값\n가,나\n".getBytes(StandardCharsets.UTF_8))).hasStatus(400);
         assertThat(mvc.post().uri("/api/v1/admin/imports/contests").contentType("text/csv").content(csv).exchange())
                 .as("토큰 없이는").hasStatus(401);
+    }
+
+    @Test
+    void editingKeepsWhatTheFormDoesNotShow() {
+        // 공공데이터에서 온 축제: 시군구 코드를 못 찾아 이름만 있는 경우
+        Map<String, Object> f = festival("이름만 있는 축제");
+        f.put("links", List.of(Map.of("url", "https://example.org/festival", "kind", "OFFICIAL", "primary", true)));
+        long id = admin.body(send("POST", "/api/v1/admin/festivals", f)).get("id").asLong();
+        jdbc.sql("UPDATE festival SET sigungu_name = '시험군' WHERE id = ?").param(id).update();
+        jdbc.sql("UPDATE festival_link SET fail_count = 4, last_status = 404, last_checked_at = NOW(6), verified_on = '2026-12-01' "
+                + "WHERE festival_id = ?").param(id).update();
+
+        f.put("name", "이름을 고친 축제");
+        f.put("place", "   ");
+        assertThat(send("PUT", "/api/v1/admin/festivals/" + id, f)).hasStatus(204);
+
+        Map<String, Object> row = jdbc.sql("SELECT sigungu_name, place FROM festival WHERE id = ?").param(id).query().singleRow();
+        assertThat(row.get("sigungu_name")).as("화면에 없는 시군구 이름은 지우지 않는다").isEqualTo("시험군");
+        assertThat(row.get("place")).as("빈칸만 있으면 모르는 값").isNull();
+        Map<String, Object> link = jdbc.sql("SELECT fail_count, last_status, verified_on FROM festival_link WHERE festival_id = ?")
+                .param(id).query().singleRow();
+        assertThat(link.get("fail_count")).as("주소가 그대로면 점검 기록을 잇는다").isEqualTo(4);
+        assertThat(link.get("last_status")).isEqualTo(404);
+        assertThat(link.get("verified_on")).isNotNull();
+
+        // 주소를 바꾸면 새 링크라서 기록이 없다
+        f.put("links", List.of(Map.of("url", "https://example.org/new", "kind", "OFFICIAL", "primary", true)));
+        assertThat(send("PUT", "/api/v1/admin/festivals/" + id, f)).hasStatus(204);
+        assertThat(jdbc.sql("SELECT fail_count FROM festival_link WHERE festival_id = ?").param(id).query(Integer.class).single()).isZero();
+
+        // 공모전도 같다
+        long contestId = admin.body(send("POST", "/api/v1/admin/contests", contest("링크 기록이 있는 공모전"))).get("id").asLong();
+        jdbc.sql("UPDATE contest_link SET fail_count = 2, last_status = 500 WHERE contest_id = ?").param(contestId).update();
+        Map<String, Object> edited = contest("링크 기록이 있는 공모전");
+        edited.put("organizerName", " ");
+        assertThat(send("PUT", "/api/v1/admin/contests/" + contestId, edited)).hasStatus(204);
+        assertThat(jdbc.sql("SELECT fail_count FROM contest_link WHERE contest_id = ?").param(contestId).query(Integer.class).single())
+                .isEqualTo(2);
+        assertThat(jdbc.sql("SELECT organizer_name FROM contest WHERE id = ?").param(contestId).query(String.class).optional())
+                .as("빈칸만 있는 주관은 null").isEmpty();
+
+        // 죽은 링크 수는 목록과 같은 기준: 숨기면 세지 않는다
+        assertThat(admin.body(get("/api/v1/admin/stats")).get("deadLinks").asInt()).isEqualTo(1);
+        assertThat(send("POST", "/api/v1/admin/contests/" + contestId + "/hide", null)).hasStatus(204);
+        assertThat(admin.body(get("/api/v1/admin/stats")).get("deadLinks").asInt()).isZero();
+
+        assertThat(get("/api/v1/admin/contests?page=99999999")).as("큰 쪽 번호도 오류 없이 빈 목록").hasStatusOk();
     }
 
     @Test

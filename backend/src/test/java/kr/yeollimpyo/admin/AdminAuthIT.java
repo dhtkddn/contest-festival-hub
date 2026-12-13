@@ -119,6 +119,14 @@ class AdminAuthIT {
         assertThat(get("/api/v1/admin/audit-logs", member)).hasStatus(403);
         assertThat(get("/api/v1/me", member)).hasStatusOk();
 
+        // 회원 테이블의 role 값이 ADMIN이 되더라도, 회원 로그인으로 받은 토큰은 관리자 주소에 닿지 못한다
+        jdbc.sql("UPDATE member SET role = 'ADMIN' WHERE email = 'student@example.org'").update();
+        String forged = "Bearer " + admin.body(admin.post("/api/v1/auth/login",
+                Map.of("email", "student@example.org", "password", MemberFixture.PASSWORD))).get("accessToken").asString();
+        assertThat(get("/api/v1/admin/audit-logs", forged)).hasStatus(403);
+        assertThat(get("/api/v1/admin/stats", forged)).hasStatus(403);
+        jdbc.sql("UPDATE member SET role = 'USER' WHERE email = 'student@example.org'").update();
+
         // 회원으로 가입한 주소와 비밀번호로는 관리자 로그인이 되지 않는다(테이블이 다르다)
         assertThat(admin.post("/api/v1/admin/auth/login",
                 Map.of("email", "student@example.org", "password", MemberFixture.PASSWORD))).hasStatus(401);

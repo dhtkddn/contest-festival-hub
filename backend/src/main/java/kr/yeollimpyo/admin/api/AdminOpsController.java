@@ -173,8 +173,13 @@ public class AdminOpsController {
                 count("SELECT COUNT(*) FROM feedback WHERE status = 'NEW'"),
                 count("SELECT COUNT(*) FROM notification_log WHERE status = 'SENT' AND created_at >= ?", weekAgo),
                 count("SELECT COUNT(*) FROM notification_log WHERE status = 'FAILED' AND created_at >= ?", weekAgo),
-                count("SELECT (SELECT COUNT(*) FROM contest_link WHERE fail_count > 0) "
-                        + "+ (SELECT COUNT(*) FROM festival_link WHERE fail_count > 0)"),
+                // 죽은 링크 목록(LinkCheckRepository.dead)과 같은 조건: 숨긴 것과 끝난 것은 세지 않는다
+                count("""
+                        SELECT (SELECT COUNT(*) FROM contest_link l JOIN contest c ON c.id = l.contest_id
+                                 WHERE l.fail_count > 0 AND c.hidden_at IS NULL AND c.apply_end_date >= ?)
+                             + (SELECT COUNT(*) FROM festival_link l JOIN festival f ON f.id = l.festival_id
+                                 WHERE l.fail_count > 0 AND f.hidden_at IS NULL AND COALESCE(f.end_date, f.start_date) >= ?)
+                        """, today, today),
                 usage);
     }
 

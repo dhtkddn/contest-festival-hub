@@ -67,7 +67,12 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             String role = jwt.getClaimAsString("role");
-            return role == null ? List.of() : List.of(new SimpleGrantedAuthority("ROLE_" + role));
+            if (role == null) return List.of();
+            // 관리자 역할은 관리자 로그인으로 나온 토큰(subject가 admin:으로 시작)에만 인정한다.
+            // 회원 테이블의 role 값이 어떻게 되든 회원 토큰이 관리자 주소에 닿지 못하게 한다.
+            boolean adminSubject = jwt.getSubject() != null && jwt.getSubject().startsWith(CurrentAdmin.PREFIX);
+            if (role.startsWith("ADMIN") != adminSubject) return List.of();
+            return List.of(new SimpleGrantedAuthority("ROLE_" + role));
         });
         return converter;
     }
