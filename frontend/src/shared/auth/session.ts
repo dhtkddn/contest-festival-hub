@@ -1,0 +1,104 @@
+import { useSyncExternalStore } from 'react'
+
+/**
+ * 로그인 상태(ADR-0020). 액세스 토큰은 메모리에만 둔다(저장소에 넣지 않는다).
+ * 새로 고침하면 사라지므로, 앱을 열 때 쿠키의 리프레시 토큰으로 한 번 되찾는다.
+ */
+export type SessionStatus = 'loading' | 'guest' | 'member'
+
+interface State {
+  status: SessionStatus
+  accessToken: string | null
+  /** 액세스 토큰이 끝나는 시각(ms) */
+  expiresAt: number
+}
+
+interface TokenResponse {
+  accessToken?: string
+  expiresInSeconds?: number
+}
+
+const baseUrl = import.meta.env.VITE_API_BASE_URL || globalThis.location?.origin || ''
+/** 만료 직전의 토큰으로 요청하지 않도록 이만큼 일찍 바꾼다 */
+const REFRESH_MARGIN_MS = 30_000
+
+let state: State = { status: 'loading', accessToken: null, expiresAt: 0 }
+const listeners = new Set<() => void>()
+let refreshing: Promise<boolean> | null = null
+
+function set(next: State) {
+  state = next
+  listeners.forEach((l) => l())
+}
+
+function accept(body: TokenResponse): boolean {
+  if (!body.accessToken) return false
+  set({ status: 'member', accessToken: body.accessToken, expiresAt: Date.now() + (body.expiresInSeconds ?? 0) * 1000 })
+  return true
+}
+
+async function postRefresh(): Promise<Response> {
+  return globalThis.fetch(`${baseUrl}/api/v1/auth/refresh`, { method: 'POST', credentials: 'include' })
+}
+
+/**
+ * 리프레시 쿠키로 새 액세스 토큰을 받는다. 같은 탭에서 동시에 여러 번 불러도 요청은 하나만 나간다.
+ * 다른 탭이 방금 같은 쿠키를 썼으면 401이 오는데, 그 탭이 받은 새 쿠키로 한 번 더 해 본다.
+ */
+export function refreshSession(): Promise<boolean> {
+  refreshing ??= (async () => {
+    try {
+      let res = await postRefresh()
+      if (res.status === 401 && state.status === 'member') {
+        await new Promise((r) => setTimeout(r, 400))
+        res = await postRefresh()
+      }
+      if (res.ok && accept((await res.json()) as TokenResponse)) return true
+      // 401: 로그인한 적이 없거나 끝났다. 그 밖의 오류(서버·연결)여도 지금은 비회원 화면을 보여 준다
+      set({ status: 'guest', accessToken: null, expiresAt: 0 })
+      return false
+    } catch {
+      set({ status: 'guest', accessToken: null, expiresAt: 0 })
+      return false
+    } finally {
+      refreshing = null
+    }
+  })()
+  return refreshing
+}
+
+/** 로그인 응답을 받아 회원 상태로 바꾼다. */
+export function startSession(body: TokenResponse) {
+  accept(body)
+}
+
+export function endSession() {
+  set({ status: 'guest', accessToken: null, expiresAt: 0 })
+}
+
+/** 요청에 붙일 토큰. 곧 끝나면 먼저 새로 받는다. 비회원이면 null. */
+export async function freshAccessToken(): Promise<string | null> {
+  if (state.status === 'loading') await refreshSession()
+  if (state.status !== 'member') return null
+  if (Date.now() > state.expiresAt - REFRESH_MARGIN_MS) await refreshSession()
+  return state.accessToken
+}
+
+export function sessionStatus(): SessionStatus {
+  return state.status
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export function useSession(): SessionStatus {
+  return useSyncExternalStore(subscribe, sessionStatus, sessionStatus)
+}
+
+/** 테스트 전용: 상태를 처음으로 돌린다. */
+export function resetSessionForTest(status: SessionStatus = 'loading') {
+  refreshing = null
+  set({ status, accessToken: status === 'member' ? 'test-token' : null, expiresAt: status === 'member' ? Date.now() + 900_000 : 0 })
+}

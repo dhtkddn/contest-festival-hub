@@ -10,6 +10,7 @@ import {
   PARTICIPATION_LABEL, PROGRESS_MODE_LABEL, UNKNOWN,
 } from '../entities/contest/labels'
 import { contestQueries } from '../entities/contest/queries'
+import { BookmarkButton } from '../features/bookmark/BookmarkButton'
 import { ExternalButton } from '../shared/ui/Button'
 import { Skeleton } from '../shared/ui/Skeleton'
 import { ErrorState, StateMessage } from '../shared/ui/StateMessage'
@@ -66,6 +67,7 @@ function DetailView({ c }: { c: Detail }) {
           {c.hostName}
           {c.hostTypes.length > 0 && ` (${c.hostTypes.map((h) => HOST_TYPE_LABEL[h]).join(', ')})`}
         </p>
+        <div className={styles.bookmark}><BookmarkButton type="contests" id={c.id} /></div>
       </header>
 
       <section className={styles.section} aria-labelledby="period">
