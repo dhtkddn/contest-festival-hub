@@ -1,8 +1,47 @@
-/* 디자인 토큰 자리. 색·글꼴·간격 값은 3단계에서 정한다(브리프 9.3절). */
+/* 디자인 토큰(ADR-0017). 화면 코드에는 색·크기 값을 직접 쓰지 않고 이 이름만 쓴다. */
 :root {
+  /* 색: 주 색상 하나 + 회색 + 의미색 둘 */
+  --color-primary: #17694f;
+  --color-primary-strong: #0f5640;
+  --color-primary-weak: #e7f3ed;
+  --color-urgent: #b4322a;
+  --color-urgent-weak: #fcebe9;
+  --color-calm: #4d5b69;
+  --color-calm-weak: #edf1f4;
+  --gray-900: #1b1f23;
+  --gray-600: #5f666d;
+  --gray-400: #8a9096;
+  --gray-200: #d9dcdf;
+  --gray-50: #f4f5f6;
+  --white: #ffffff;
+
+  /* 글자: Pretendard 하나, 크기 5단계, 굵기 3단계 */
+  --font: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --text-xs: 0.75rem; /* 12 */
+  --text-sm: 0.875rem; /* 14 */
+  --text-md: 1rem; /* 16 */
+  --text-lg: 1.25rem; /* 20 */
+  --text-xl: 1.5rem; /* 24 */
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* 간격: 4px 배수 */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius: 6px;
   --touch-target: 44px;
+  --deadline-col: 84px; /* 목록 줄의 마감 칸 폭 */
+  --shadow-sheet: 0 -8px 24px rgb(27 31 35 / 0.16);
+  --focus-ring: 0 0 0 3px rgb(23 105 79 / 0.35);
+
+  --content-max: 1120px;
+  --header-h: 56px;
+  --tabbar-h: 60px;
 }

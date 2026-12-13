@@ -19,7 +19,8 @@ export class ApiError extends Error {
 // 웹은 같은 주소(/api, 개발 중엔 Vite 프록시), 앱(Capacitor)은 VITE_API_BASE_URL로 서버 주소를 준다.
 const baseUrl = import.meta.env.VITE_API_BASE_URL || globalThis.location?.origin || ''
 
-export const api = createClient<paths>({ baseUrl })
+// fetch를 호출 시점에 찾게 해 테스트에서 바꿔 끼울 수 있게 한다
+export const api = createClient<paths>({ baseUrl, fetch: (request) => globalThis.fetch(request) })
 
 /** openapi-fetch 결과에서 data를 꺼내고, 실패면 ApiError를 던진다(TanStack Query가 error로 받는다). */
 export function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {

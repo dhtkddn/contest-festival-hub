@@ -1,0 +1,33 @@
+import type { ReactNode } from 'react'
+import { ApiError } from '../api/client'
+import { Button } from './Button'
+import styles from './StateMessage.module.css'
+
+/** 결과 없음, 오류, 끊김 같은 상태 화면의 공통 모양. 제목은 무슨 일인지, 본문은 다음에 할 일. */
+export function StateMessage({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className={styles.box} role="status">
+      <p className={styles.title}>{title}</p>
+      {children && <p className={styles.body}>{children}</p>}
+      {action && <div className={styles.action}>{action}</div>}
+    </div>
+  )
+}
+
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+  const title = offline ? '인터넷에 연결되어 있지 않아요' : '공고를 불러오지 못했어요'
+  const body = offline
+    ? '연결을 확인한 뒤 다시 시도해 주세요.'
+    : error instanceof ApiError && error.status < 500 && error.detail
+      ? error.detail
+      : '잠시 후 다시 시도해 주세요.'
+  return (
+    <StateMessage
+      title={title}
+      action={onRetry && <Button onClick={onRetry}>다시 불러오기</Button>}
+    >
+      {body}
+    </StateMessage>
+  )
+}
