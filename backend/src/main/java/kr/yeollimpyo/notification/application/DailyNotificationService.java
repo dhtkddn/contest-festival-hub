@@ -83,23 +83,18 @@ public class DailyNotificationService {
         int pushes = 0;
         int count = 0;
         for (List<Item> items : byMember.values()) {
-            Candidate member = items.getFirst().candidate();
-            if (member.settings().emailEnabled()) {
-                List<Item> claimed = claim(items, Channel.EMAIL, now);
-                if (!claimed.isEmpty() && deliver(claimed, Channel.EMAIL,
-                        () -> mail.send(member.email(), subject(claimed), mailText(member.memberId(), claimed)))) {
+            try {
+                int mailed = sendMail(items, now);
+                if (mailed > 0) {
                     mails++;
-                    count += claimed.size();
+                    count += mailed;
                 }
-            }
-            if (member.settings().pushEnabled() && push.configured()) {
-                List<String> tokens = repository.deviceTokens(member.memberId());
-                if (tokens.isEmpty()) continue;
-                List<Item> claimed = claim(items, Channel.PUSH, now);
-                if (!claimed.isEmpty() && deliver(claimed, Channel.PUSH, () -> repository.deleteDeviceTokens(
-                        push.send(tokens, "찜한 일정 알림", pushBody(claimed), "/me/calendar")))) {
+                if (sendPush(items, now)) {
                     pushes++;
                 }
+            } catch (RuntimeException e) {
+                // 한 회원에서 DB 오류가 나도 나머지 회원의 알림은 계속 보낸다
+                log.error("회원 한 명의 알림을 처리하지 못했습니다 ({})", e.getClass().getSimpleName());
             }
         }
         log.info("찜 알림: 메일 {}통, 푸시 {}건, 항목 {}건", mails, pushes, count);
@@ -129,18 +124,50 @@ public class DailyNotificationService {
                 channel, i.candidate().targetType(), i.candidate().targetId(), i.trigger().name(), now)).toList();
     }
 
-    /** 보내고 결과를 기록한다. 실패해도 다른 회원의 발송은 계속한다. */
+    /** @return 메일 한 통에 담겨 나간 항목 수. 안 나갔으면 0 */
+    private int sendMail(List<Item> items, LocalDateTime now) {
+        Candidate member = items.getFirst().candidate();
+        if (!member.settings().emailEnabled()) return 0;
+        List<Item> claimed = claim(items, Channel.EMAIL, now);
+        if (claimed.isEmpty()) return 0;
+        boolean sent = deliver(claimed, Channel.EMAIL,
+                () -> mail.send(member.email(), subject(claimed), mailText(member.memberId(), claimed)));
+        return sent ? claimed.size() : 0;
+    }
+
+    private boolean sendPush(List<Item> items, LocalDateTime now) {
+        Candidate member = items.getFirst().candidate();
+        if (!member.settings().pushEnabled() || !push.configured()) return false;
+        List<String> tokens = repository.deviceTokens(member.memberId());
+        if (tokens.isEmpty()) return false;
+        List<Item> claimed = claim(items, Channel.PUSH, now);
+        if (claimed.isEmpty()) return false;
+        List<String> dead = new ArrayList<>();
+        boolean sent = deliver(claimed, Channel.PUSH,
+                () -> dead.addAll(push.send(tokens, "찜한 일정 알림", pushBody(claimed), "/me/calendar")));
+        if (sent) repository.deleteDeviceTokens(dead);
+        return sent;
+    }
+
+    /**
+     * 보내고 결과를 기록한다. "보내기 실패"만 FAILED로 적는다.
+     * 보낸 뒤 기록에 실패한 건은 PENDING으로 남겨 다시 보내지 않는다(FAILED로 적으면 다음 실행이 또 보낸다).
+     */
     private boolean deliver(List<Item> claimed, Channel channel, Runnable send) {
         List<String> keys = claimed.stream().map(i -> i.key(channel)).toList();
         try {
             send.run();
-            repository.mark(keys, true);
-            return true;
         } catch (RuntimeException e) {
             log.warn("알림을 보내지 못했습니다: {} {}건 ({})", channel, keys.size(), e.getClass().getSimpleName());
             repository.mark(keys, false);
             return false;
         }
+        try {
+            repository.mark(keys, true);
+        } catch (RuntimeException e) {
+            log.error("알림은 보냈지만 기록하지 못했습니다: {} {}건 ({})", channel, keys.size(), e.getClass().getSimpleName());
+        }
+        return true;
     }
 
     private String subject(List<Item> items) {
