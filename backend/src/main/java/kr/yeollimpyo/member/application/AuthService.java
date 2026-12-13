@@ -10,8 +10,10 @@ import kr.yeollimpyo.common.error.BadRequestException;
 import kr.yeollimpyo.common.ratelimit.RateLimiter;
 import kr.yeollimpyo.common.security.AccessTokens;
 import kr.yeollimpyo.member.infra.MemberRepository;
+import kr.yeollimpyo.member.infra.MemberRepository.ConsumedToken;
 import kr.yeollimpyo.member.infra.MemberRepository.MemberRow;
 import kr.yeollimpyo.member.infra.MemberRepository.TokenPurpose;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -73,7 +75,7 @@ public class AuthService {
         String hash = passwords.encode(password); // 이미 가입된 주소여도 같은 시간을 쓴다
         Optional<MemberRow> existing = members.findByEmail(email);
         if (existing.isPresent()) {
-            notifyExisting(existing.get());
+            notifyExisting(existing.get(), hash);
             return;
         }
         String token = RandomTokens.next();
@@ -81,20 +83,25 @@ public class AuthService {
             tx.executeWithoutResult(status -> {
                 LocalDateTime now = LocalDateTime.now(clock);
                 long id = members.insert(email, hash, now);
-                members.insertToken(id, TokenPurpose.EMAIL_VERIFY, RateLimiter.sha256(token), now.plus(VERIFY_TTL), now);
+                members.insertToken(id, TokenPurpose.EMAIL_VERIFY, RateLimiter.sha256(token), now.plus(VERIFY_TTL), now, hash);
             });
         } catch (DuplicateKeyException e) { // 같은 주소가 동시에 두 번 들어온 경우
-            members.findByEmail(email).ifPresent(this::notifyExisting);
+            members.findByEmail(email).ifPresent(m -> notifyExisting(m, hash));
             return;
         }
         mails.verification(email, token);
     }
 
-    private void notifyExisting(MemberRow member) {
+    /**
+     * 이미 있는 주소로 가입이 들어왔을 때. 인증 전이라면 누가 먼저 넣어 둔 행인지 알 수 없으므로
+     * 행의 비밀번호는 건드리지 않고, 이번 요청의 비밀번호를 새 인증 메일에 묶어 둔다.
+     * 주소의 주인이 자기가 받은 메일을 누르면 자기 비밀번호가 적용된다(남이 먼저 가입해 두는 공격을 막는다).
+     */
+    private void notifyExisting(MemberRow member, String passwordHash) {
         if (member.verified()) {
             mails.alreadyRegistered(member.email());
         } else {
-            sendVerification(member);
+            sendVerification(member, passwordHash);
         }
     }
 
@@ -102,18 +109,30 @@ public class AuthService {
         String email = normalize(rawEmail);
         rateLimiter.check("resend-ip", ip, 10, Duration.ofHours(1));
         rateLimiter.check("resend-email", email, 3, Duration.ofHours(1));
-        members.findByEmail(email).filter(m -> !m.verified()).ifPresent(this::sendVerification);
+        members.findByEmail(email).filter(m -> !m.verified()).ifPresent(m ->
+                sendVerification(m, members.latestPendingPasswordHash(m.id()).orElse(null)));
     }
 
-    private void sendVerification(MemberRow member) {
-        mails.verification(member.email(), replaceToken(member.id(), TokenPurpose.EMAIL_VERIFY, VERIFY_TTL));
+    /** 앞서 보낸 인증 메일은 그대로 둔다(각자 자기 비밀번호를 갖고 있다). 인증이 끝나면 한꺼번에 못 쓰게 한다. */
+    private void sendVerification(MemberRow member, @Nullable String passwordHash) {
+        String token = RandomTokens.next();
+        LocalDateTime now = LocalDateTime.now(clock);
+        members.insertToken(member.id(), TokenPurpose.EMAIL_VERIFY, RateLimiter.sha256(token), now.plus(VERIFY_TTL), now,
+                passwordHash);
+        mails.verification(member.email(), token);
     }
 
     public void verifyEmail(String token) {
-        LocalDateTime now = LocalDateTime.now(clock);
-        long memberId = members.consumeToken(RateLimiter.sha256(token), TokenPurpose.EMAIL_VERIFY, now)
-                .orElseThrow(AuthService::invalidToken);
-        members.markVerified(memberId, now);
+        tx.executeWithoutResult(status -> {
+            LocalDateTime now = LocalDateTime.now(clock);
+            ConsumedToken consumed = members.consumeToken(RateLimiter.sha256(token), TokenPurpose.EMAIL_VERIFY, now)
+                    .orElseThrow(AuthService::invalidToken);
+            if (consumed.pendingPasswordHash() != null) {
+                members.updatePassword(consumed.memberId(), consumed.pendingPasswordHash());
+            }
+            members.markVerified(consumed.memberId(), now);
+            members.invalidateTokens(consumed.memberId(), TokenPurpose.EMAIL_VERIFY, now);
+        });
     }
 
     // ---- 로그인과 세션 ----
@@ -169,10 +188,11 @@ public class AuthService {
         Long memberId = tx.execute(status -> {
             LocalDateTime now = LocalDateTime.now(clock);
             long id = members.consumeToken(RateLimiter.sha256(token), TokenPurpose.PASSWORD_RESET, now)
-                    .orElseThrow(AuthService::invalidToken);
+                    .orElseThrow(AuthService::invalidToken).memberId();
             members.updatePassword(id, hash);
             // 메일을 받았다는 것이 주소 확인이므로, 인증 전이었다면 함께 인증으로 본다
             members.markVerified(id, now);
+            members.invalidateTokens(id, TokenPurpose.EMAIL_VERIFY, now);
             return id;
         });
         refreshTokens.revokeAll(memberId); // 모든 기기에서 로그아웃
@@ -186,7 +206,7 @@ public class AuthService {
         tx.executeWithoutResult(status -> {
             LocalDateTime now = LocalDateTime.now(clock);
             members.invalidateTokens(memberId, purpose, now);
-            members.insertToken(memberId, purpose, RateLimiter.sha256(token), now.plus(ttl), now);
+            members.insertToken(memberId, purpose, RateLimiter.sha256(token), now.plus(ttl), now, null);
         });
         return token;
     }

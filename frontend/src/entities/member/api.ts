@@ -1,6 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../../shared/api/client'
-import { endSession, startSession } from '../../shared/auth/session'
+import { endSession, startSession, whenRefreshSettled } from '../../shared/auth/session'
 
 export type Me = Schemas['Me']
 export type BookmarkType = 'contests' | 'festivals'
@@ -49,6 +49,7 @@ export const authApi = {
   },
   logout: async () => {
     try {
+      await whenRefreshSettled()
       await api.POST('/api/v1/auth/logout')
     } finally {
       endSession() // 서버에 닿지 못해도 이 기기에서는 로그아웃한다

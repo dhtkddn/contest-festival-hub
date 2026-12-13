@@ -102,30 +102,44 @@ public class MemberRepository {
 
     // ---- 메일 토큰 ----
 
+    /** @param pendingPasswordHash 인증 메일이면 그 가입 요청의 비밀번호 해시, 아니면 null */
     public void insertToken(long memberId, TokenPurpose purpose, String tokenHash, LocalDateTime expiresAt,
-                            LocalDateTime now) {
-        jdbc.sql("INSERT INTO member_token (member_id, purpose, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)")
-                .params(memberId, purpose.name(), tokenHash, expiresAt, now).update();
+                            LocalDateTime now, @Nullable String pendingPasswordHash) {
+        jdbc.sql("""
+                INSERT INTO member_token (member_id, purpose, token_hash, expires_at, created_at, pending_password_hash)
+                VALUES (?, ?, ?, ?, ?, ?)""")
+                .params(memberId, purpose.name(), tokenHash, expiresAt, now, pendingPasswordHash).update();
     }
 
-    /** 아직 안 쓴 같은 용도의 토큰을 못 쓰게 한다(새 토큰을 보낼 때, 비밀번호를 바꿨을 때). */
+    /** 아직 안 쓴 같은 용도의 토큰을 못 쓰게 한다(인증이 끝났을 때, 재설정 메일을 새로 보낼 때). */
     public void invalidateTokens(long memberId, TokenPurpose purpose, LocalDateTime now) {
         jdbc.sql("UPDATE member_token SET used_at = ? WHERE member_id = ? AND purpose = ? AND used_at IS NULL")
                 .params(now, memberId, purpose.name()).update();
     }
 
+    /** 가장 최근 인증 메일에 딸린 비밀번호 해시(재발송 때 이어 쓴다). */
+    public Optional<String> latestPendingPasswordHash(long memberId) {
+        return jdbc.sql("""
+                SELECT pending_password_hash FROM member_token
+                WHERE member_id = ? AND purpose = 'EMAIL_VERIFY' AND pending_password_hash IS NOT NULL
+                ORDER BY id DESC LIMIT 1""").param(memberId).query(String.class).optional();
+    }
+
+    public record ConsumedToken(long memberId, @Nullable String pendingPasswordHash) {}
+
     /**
      * 토큰을 한 번만 쓸 수 있게 "사용함"으로 바꾸고 회원 번호를 돌려준다.
      * 조건을 UPDATE에 넣어, 같은 토큰이 동시에 두 번 와도 한 번만 성공한다.
      */
-    public Optional<Long> consumeToken(String tokenHash, TokenPurpose purpose, LocalDateTime now) {
+    public Optional<ConsumedToken> consumeToken(String tokenHash, TokenPurpose purpose, LocalDateTime now) {
         int updated = jdbc.sql("""
                 UPDATE member_token SET used_at = ?
                 WHERE token_hash = ? AND purpose = ? AND used_at IS NULL AND expires_at > ?""")
                 .params(now, tokenHash, purpose.name(), now).update();
         if (updated == 0) return Optional.empty();
-        return jdbc.sql("SELECT member_id FROM member_token WHERE token_hash = ?").param(tokenHash)
-                .query(Long.class).optional();
+        return jdbc.sql("SELECT member_id, pending_password_hash FROM member_token WHERE token_hash = ?").param(tokenHash)
+                .query((rs, i) -> new ConsumedToken(rs.getLong("member_id"), rs.getString("pending_password_hash")))
+                .optional();
     }
 
     private static MemberRow row(java.sql.ResultSet rs, int i) throws java.sql.SQLException {

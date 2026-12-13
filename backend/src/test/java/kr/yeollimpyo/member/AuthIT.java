@@ -100,6 +100,25 @@ class AuthIT {
     }
 
     @Test
+    void secondSignupBeforeVerificationReplacesThePasswordSoNobodyCanPreClaimAnAccount() {
+        // 남이 먼저 내 주소로 가입해 두었다(인증은 못 한다)
+        members.post("/api/v1/auth/signup", Map.of("email", EMAIL, "password", "attacker-chosen-password",
+                "over14", true, "agreedToTerms", true));
+        String stale = members.lastMailTo(EMAIL, 1).token();
+
+        // 주소의 주인이 자기 비밀번호로 가입하고 새 메일의 주소로 인증한다
+        assertThat(members.signup(EMAIL)).hasStatus(202);
+        String fresh = members.lastMailTo(EMAIL, 2).token();
+        assertThat(members.post("/api/v1/auth/email-verifications", Map.of("token", fresh))).hasStatus(204);
+        // 인증이 끝나면 앞서 나간 메일의 주소는 모두 못 쓴다
+        assertThat(members.post("/api/v1/auth/email-verifications", Map.of("token", stale))).hasStatus(400);
+
+        assertThat(members.loginResult(EMAIL, "attacker-chosen-password")).hasStatus(401);
+        assertThat(members.loginResult(EMAIL, MemberFixture.PASSWORD)).hasStatusOk();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM member").query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
     void loginBeforeVerificationIsRefusedAndVerificationTokenWorksOnce() {
         members.signup(EMAIL);
         String token = members.lastMailTo(EMAIL, 1).token();
@@ -127,7 +146,7 @@ class AuthIT {
     }
 
     @Test
-    void resendInvalidatesOlderTokenAndIsSilentForUnknownEmail() {
+    void resentMailKeepsTheSignupPasswordAndOlderLinksDieOnceVerified() {
         members.signup(EMAIL);
         String first = members.lastMailTo(EMAIL, 1).token();
 
@@ -136,8 +155,9 @@ class AuthIT {
         assertThat(members.post("/api/v1/auth/email-verifications/resend", Map.of("email", "nobody@example.org")))
                 .hasStatus(202);
 
-        assertThat(members.post("/api/v1/auth/email-verifications", Map.of("token", first))).hasStatus(400);
         assertThat(members.post("/api/v1/auth/email-verifications", Map.of("token", second))).hasStatus(204);
+        assertThat(members.post("/api/v1/auth/email-verifications", Map.of("token", first))).hasStatus(400);
+        assertThat(members.loginResult(EMAIL, MemberFixture.PASSWORD)).hasStatusOk();
         assertThat(members.mailsTo("nobody@example.org")).isZero();
     }
 

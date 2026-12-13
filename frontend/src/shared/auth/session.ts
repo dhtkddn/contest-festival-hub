@@ -21,6 +21,7 @@ interface TokenResponse {
 const baseUrl = import.meta.env.VITE_API_BASE_URL || globalThis.location?.origin || ''
 /** 만료 직전의 토큰으로 요청하지 않도록 이만큼 일찍 바꾼다 */
 const REFRESH_MARGIN_MS = 30_000
+const RETRY_DELAY_MS = 400
 
 /** 로그인하면 서버가 심는 표시 쿠키(비밀 아님). 없으면 재발급을 불러 볼 필요가 없다. */
 const HINT_COOKIE = 'session_hint'
@@ -38,6 +39,8 @@ const GUEST: State = { status: 'guest', accessToken: null, expiresAt: 0 }
 let state: State = { status: 'loading', accessToken: null, expiresAt: 0 }
 const listeners = new Set<() => void>()
 let refreshing: Promise<boolean> | null = null
+/** 로그아웃할 때마다 올린다. 그 전에 시작한 재발급의 응답은 버린다 */
+let epoch = 0
 
 function set(next: State) {
   state = next
@@ -60,19 +63,23 @@ async function postRefresh(): Promise<Response> {
  */
 export function refreshSession(): Promise<boolean> {
   refreshing ??= (async () => {
+    const startedAt = epoch
     try {
       let res = await postRefresh()
-      if (res.status === 401 && state.status === 'member') {
-        await new Promise((r) => setTimeout(r, 400))
+      // 앱을 여는 중(탭 두 개가 함께 복원될 때)에도 같은 일이 생기므로 상태와 관계없이 한 번 더 해 본다
+      if (res.status === 401) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS))
         res = await postRefresh()
       }
-      if (res.ok && accept((await res.json()) as TokenResponse)) return true
+      const body = res.ok ? ((await res.json()) as TokenResponse) : null
+      if (startedAt !== epoch) return false // 그 사이 로그아웃했다. 늦게 온 응답으로 다시 로그인되지 않게 한다
+      if (body && accept(body)) return true
       if (res.status === 401) dropSessionHint() // 끝난 세션이면 다음부터는 묻지 않는다
       // 401: 로그인한 적이 없거나 끝났다. 그 밖의 오류(서버·연결)여도 지금은 비회원 화면을 보여 준다
       set(GUEST)
       return false
     } catch {
-      set(GUEST)
+      if (startedAt === epoch) set(GUEST)
       return false
     } finally {
       refreshing = null
@@ -86,7 +93,13 @@ export function startSession(body: TokenResponse) {
   accept(body)
 }
 
+/** 진행 중인 재발급이 끝날 때까지 기다린다. 로그아웃은 새 쿠키가 도착한 뒤에 보내야 그 쿠키까지 지워진다. */
+export async function whenRefreshSettled(): Promise<void> {
+  await refreshing?.catch(() => undefined)
+}
+
 export function endSession() {
+  epoch += 1
   dropSessionHint()
   set(GUEST)
 }
@@ -125,5 +138,6 @@ export function useSession(): SessionStatus {
 /** 테스트 전용: 상태를 처음으로 돌린다. */
 export function resetSessionForTest(status: SessionStatus = 'loading') {
   refreshing = null
+  epoch += 1
   set({ status, accessToken: status === 'member' ? 'test-token' : null, expiresAt: status === 'member' ? Date.now() + 900_000 : 0 })
 }
