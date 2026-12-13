@@ -1,0 +1,15 @@
+{
+  "description": "접수 상태와 D-day 경계 사례(ADR-0002). 백엔드 ContestPeriodTest와 웹 contestPeriod.test.ts가 같은 표로 검증한다. now는 KST.",
+  "cases": [
+    { "name": "마감 시각 없음, 당일 23:58 → 접수 중, 오늘 마감", "now": "2026-12-14T23:58:00+09:00", "applyStart": "2026-12-01", "applyEndDate": "2026-12-14", "applyEndTime": null, "status": "OPEN", "dDay": 0 },
+    { "name": "마감 시각 없음, 당일 23:59 → 아직 접수 중(23:59까지)", "now": "2026-12-14T23:59:30+09:00", "applyStart": "2026-12-01", "applyEndDate": "2026-12-14", "applyEndTime": null, "status": "OPEN", "dDay": 0 },
+    { "name": "마감 시각 없음, 다음 날 00:00 → 마감", "now": "2026-12-15T00:00:00+09:00", "applyStart": "2026-12-01", "applyEndDate": "2026-12-14", "applyEndTime": null, "status": "CLOSED", "dDay": -1 },
+    { "name": "마감 18:00, 17:59 → 접수 중", "now": "2026-12-14T17:59:00+09:00", "applyStart": "2026-12-01", "applyEndDate": "2026-12-14", "applyEndTime": "18:00", "status": "OPEN", "dDay": 0 },
+    { "name": "마감 18:00, 18:00 정각 → 마감", "now": "2026-12-14T18:00:00+09:00", "applyStart": "2026-12-01", "applyEndDate": "2026-12-14", "applyEndTime": "18:00", "status": "CLOSED", "dDay": 0 },
+    { "name": "시작일 없음 → 접수 중으로 본다", "now": "2026-12-13T09:00:00+09:00", "applyStart": null, "applyEndDate": "2026-12-20", "applyEndTime": null, "status": "OPEN", "dDay": 7 },
+    { "name": "시작 전날 → 접수 예정", "now": "2026-12-13T09:00:00+09:00", "applyStart": "2026-12-14", "applyEndDate": "2026-12-31", "applyEndTime": null, "status": "UPCOMING", "dDay": 18 },
+    { "name": "시작일 00:00 → 접수 중", "now": "2026-12-14T00:00:00+09:00", "applyStart": "2026-12-14", "applyEndDate": "2026-12-31", "applyEndTime": null, "status": "OPEN", "dDay": 17 },
+    { "name": "UTC로는 전날이어도 KST 날짜로 계산", "now": "2026-12-14T08:30:00+09:00", "applyStart": "2026-12-01", "applyEndDate": "2026-12-15", "applyEndTime": null, "status": "OPEN", "dDay": 1 },
+    { "name": "해를 넘기는 D-day", "now": "2026-12-31T12:00:00+09:00", "applyStart": "2026-12-01", "applyEndDate": "2027-01-02", "applyEndTime": null, "status": "OPEN", "dDay": 2 }
+  ]
+}
