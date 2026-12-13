@@ -27,6 +27,7 @@ import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
@@ -84,14 +85,17 @@ public class FcmPushSender implements PushPort {
         int delivered = 0;
         int failed = 0;
         for (String token : tokens) {
-            int status = sendOne(bearer, token, title, body, link);
+            HttpResponse<String> response = sendOne(bearer, token, title, body, link);
+            int status = response == null ? 0 : response.statusCode();
             if (status == 200) {
                 delivered++;
-            } else if (status == 404) {
-                dead.add(token); // UNREGISTERED: 앱을 지웠거나 토큰이 바뀌었다
+            } else if (status == 404 && unregistered(response.body())) {
+                dead.add(token); // 앱을 지웠거나 토큰이 바뀌었다
             } else {
+                // 프로젝트가 틀렸을 때도 404다. 그때 토큰을 지우면 안 되므로 실패로만 센다
                 failed++;
-                log.warn("FCM 보내기 실패: 상태 {}", status); // 기기 토큰은 로그에 남기지 않는다
+                if (status == 401) forgetAccessToken();
+                log.warn("FCM 보내기 실패: 상태 {}", status); // 기기 토큰과 응답 내용은 로그에 남기지 않는다
             }
         }
         if (delivered == 0 && failed > 0) {
@@ -100,8 +104,24 @@ public class FcmPushSender implements PushPort {
         return dead;
     }
 
-    /** @return HTTP 상태. 연결하지 못했으면 0 */
-    private int sendOne(String bearer, String token, String title, String body, String link) {
+    /** 응답이 "이 기기 토큰은 더는 없다"(UNREGISTERED)인지. 읽을 수 없으면 아니라고 본다. */
+    private static boolean unregistered(String body) {
+        try {
+            for (JsonNode detail : JSON.readTree(body).path("error").path("details")) {
+                if ("UNREGISTERED".equals(detail.path("errorCode").asString(""))) return true;
+            }
+        } catch (RuntimeException e) {
+            // 아래에서 false
+        }
+        return false;
+    }
+
+    private synchronized void forgetAccessToken() {
+        accessToken = null;
+    }
+
+    /** @return 응답. 연결하지 못했으면 null */
+    private @Nullable HttpResponse<String> sendOne(String bearer, String token, String title, String body, String link) {
         Map<String, Object> message = Map.of("message", Map.of(
                 "token", token,
                 "notification", Map.of("title", title, "body", body),
@@ -113,12 +133,12 @@ public class FcmPushSender implements PushPort {
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(message), StandardCharsets.UTF_8))
                 .build();
         try {
-            return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+            return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (IOException e) {
-            return 0;
+            return null;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return 0;
+            return null;
         }
     }
 

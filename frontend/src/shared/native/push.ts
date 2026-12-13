@@ -9,7 +9,13 @@ import { safeAppPath } from './safeAppPath'
  * - 받은 기기 토큰은 로그인한 회원의 것으로 서버에 등록한다. 로그아웃하면 지운다.
  * - 알림을 누르면 알림에 실린 경로(이 앱 안의 경로만)로 간다.
  * 웹 브라우저에서는 아무 일도 하지 않는다.
+ * Firebase 설정 파일(google-services.json) 없이 만든 앱에서 등록을 부르면 앱이 꺼진다(JS에서 잡을 수 없다).
+ * 그래서 빌드할 때 VITE_PUSH_ENABLED=true를 준 앱에서만 권한을 묻고 등록한다.
  */
+function pushAvailable() {
+  return isNativeApp() && import.meta.env.VITE_PUSH_ENABLED === 'true'
+}
+
 const DEFAULT_PATH = '/me/calendar'
 let listening = false
 /** 이 기기의 토큰(메모리에만). 로그아웃할 때 서버에서 지우려고 기억한다 */
@@ -41,12 +47,15 @@ export async function attachPushListeners(navigate: (path: string) => void) {
   })
 }
 
-/** 찜에 성공한 직후에 부른다. 아직 묻지 않았으면 그때 권한을 묻는다. 거절했으면 다시 묻지 않는다. */
+/**
+ * 찜에 성공한 직후에 부른다. 아직 한 번도 묻지 않았으면 그때 권한을 묻는다.
+ * 한 번 거절하면 Android는 'prompt-with-rationale'로 알려 준다. 그때는 다시 묻지 않는다(기기 설정에서 켤 수 있다).
+ */
 export async function askPushAfterBookmark() {
-  if (!isNativeApp()) return
+  if (!pushAvailable()) return
   const push = await plugin()
   let permission = (await push.checkPermissions()).receive
-  if (permission === 'prompt' || permission === 'prompt-with-rationale') {
+  if (permission === 'prompt') {
     permission = (await push.requestPermissions()).receive
   }
   if (permission === 'granted') await push.register()
@@ -54,7 +63,7 @@ export async function askPushAfterBookmark() {
 
 /** 로그인했거나 앱을 다시 열었을 때: 이미 허용한 기기면 토큰을 다시 받아 등록한다(토큰은 바뀔 수 있다). 묻지는 않는다. */
 export async function resumePush() {
-  if (!isNativeApp()) return
+  if (!pushAvailable()) return
   const push = await plugin()
   if ((await push.checkPermissions()).receive === 'granted') await push.register()
 }

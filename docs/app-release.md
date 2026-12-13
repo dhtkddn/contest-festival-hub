@@ -9,7 +9,7 @@
    - 내려받은 `google-services.json`을 `mobile/android/app/`에 둔다(저장소에는 올라가지 않는다).
    - 프로젝트 설정 → 서비스 계정 → 새 비공개 키 만들기로 받은 JSON 파일을 **서버**에 두고, 서버 환경 변수 `FCM_CREDENTIALS_FILE`에 그 경로를 적는다. 파일 권한은 서버 계정만 읽게(`chmod 600`).
 3. 서명 키(U13): `mobile/scripts/make-keystore.sh`를 실행한다. 비밀번호는 실행 중에 직접 넣는다. 만든 `.jks` 파일과 비밀번호를 저장소 밖 두 군데 이상에 보관한다.
-4. `frontend/.env.app.example`을 `frontend/.env.app.local`로 복사해 서버 주소를 채운다.
+4. `frontend/.env.app.example`을 `frontend/.env.app.local`로 복사해 서버 주소를 채운다. 2번의 `google-services.json`을 넣었으면 `VITE_PUSH_ENABLED=true`로 바꾼다. **그 파일 없이 true로 만들면 알림을 허용하는 순간 앱이 꺼진다.** false면 앱은 알림 권한을 묻지 않는다.
 5. 카카오 개발자 콘솔의 플랫폼(Web)에 `https://localhost`를 더한다(앱 화면의 주소).
 
 ## 확인용 APK (서명 없이)

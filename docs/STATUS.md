@@ -9,7 +9,8 @@
 ### 7단계 (Android 앱, 푸시, ADR-0023)
 - 서버 푸시 보내기: `FcmPushSenderTest` 6개(로컬 가짜 서버와 시험용으로 만든 키로 접근 토큰 요청 모양, 토큰 재사용, 404는 죽은 토큰, 400은 남김, 전부 실패하면 예외). 키 파일 경로가 없으면 보내지 않는 구현이 들어간다(`PushConfig`). **실제 FCM으로는 보내 보지 못했다.**
 - 앱 뼈대: Capacitor 9, Android 프로젝트 `mobile/android`, 앱 ID `kr.yeollimpyo.app`. 아이콘·시작 화면(테마), 권한 선언(알림, 위치), 백업 제외, 환경 변수로만 받는 서명 설정.
-- 앱 전용 동작(`frontend/src/shared/native`): 처음 찜할 때 알림 권한, 기기 토큰 등록·로그아웃 때 삭제, 알림 눌러 이동(경로 검사), 뒤로 가기. `push.test.ts` 등 웹 테스트로 확인(가짜 플러그인).
+- 앱 전용 동작(`frontend/src/shared/native`): 처음 찜할 때 알림 권한, 기기 토큰 등록·로그아웃 때 삭제, 알림 눌러 이동(경로 검사), 뒤로 가기. `push.test.ts` 등 웹 테스트로 확인(가짜 플러그인). 웹 테스트 124개.
+- 리뷰에서 고친 것 6건: Firebase 설정 없는 앱에서 푸시 등록을 부르면 앱이 꺼지는 문제, 앱에서 사용 기록이 조용히 사라지는 문제, FCM의 404를 모두 죽은 토큰으로 보고 지우던 문제, 알림 경로 검사가 `/Admin`을 통과시키던 문제, 한 번 거절한 사람에게 다시 묻던 문제, 쓰이지 않는 앱 링크 처리.
 - CI에 `android (debug apk)` 작업: 웹 빌드 → `cap sync` → `assembleDebug` → APK를 산출물로 올림. **이 작업 환경에서는 Android SDK를 받을 수 없어 Android 빌드는 CI에서만 확인했다.**
 - 문서: `docs/app-release.md`(준비, 확인용 APK, 서명 AAB, 기기 점검표), `docs/store-listing.md`(소개 문구 초안), `mobile/scripts/make-keystore.sh`.
 

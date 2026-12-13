@@ -75,8 +75,8 @@ class FcmPushSenderTest {
             sent.add(message);
             auth.add(exchange.getRequestHeaders().getFirst("Authorization"));
             String token = message.get("message").get("token").asString();
-            int status = token.startsWith("gone") ? 404 : token.startsWith("broken") ? 500 : 200;
-            byte[] body = (status == 404 ? "{\"error\":{\"status\":\"NOT_FOUND\",\"details\":[{\"errorCode\":\"UNREGISTERED\"}]}}" : "{}")
+            int status = token.startsWith("gone") || token.startsWith("noproject") ? 404 : token.startsWith("broken") ? 500 : 200;
+            byte[] body = (token.startsWith("gone") ? "{\"error\":{\"status\":\"NOT_FOUND\",\"details\":[{\"errorCode\":\"UNREGISTERED\"}]}}" : "{}")
                     .getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(status, body.length);
             exchange.getResponseBody().write(body);
@@ -143,6 +143,14 @@ class FcmPushSenderTest {
         List<String> dead = sender().send(List.of("gone-1", "device-a", "gone-2"), "제목", "내용", "/");
         assertThat(dead).containsExactly("gone-1", "gone-2");
         assertThat(sent).as("죽은 토큰이 있어도 나머지는 보낸다").hasSize(3);
+    }
+
+    @Test
+    void a404ThatIsNotAboutTheDeviceDoesNotThrowTheTokenAway() {
+        // 프로젝트 번호가 틀렸을 때도 404다. 이때 토큰을 지우면 사용자가 앱을 다시 열 때까지 푸시가 끊긴다
+        assertThat(sender().send(List.of("noproject-1", "device-a"), "제목", "내용", "/")).isEmpty();
+        assertThatThrownBy(() -> sender().send(List.of("noproject-1"), "제목", "내용", "/"))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
