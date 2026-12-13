@@ -1,0 +1,133 @@
+/* 축제 전국 지도. 판 모형: 윗면 + 아래로 밀린 옆면 + 바닥 그림자 하나(브리프 9.4) */
+.stage {
+  perspective: 1400px;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* 살짝 내려다보는 시점. 글자를 읽는 데 방해되지 않을 만큼만 */
+  transform: rotateX(14deg);
+  transform-origin: 50% 60%;
+  overflow: visible;
+}
+
+.ground path {
+  fill: rgb(43 38 34 / 0.22);
+}
+
+.top {
+  cursor: pointer;
+  outline: none;
+  stroke: var(--white);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transition: fill 300ms ease-out, opacity 300ms ease-out;
+}
+
+.side {
+  transition: fill 300ms ease-out, opacity 300ms ease-out;
+}
+
+/* 떠오른 조각: 위로 6px, 고른 조각은 조금 더 크게 */
+.raised {
+  pointer-events: none;
+  transform: translateY(-6px);
+  animation: lift 180ms ease-out;
+  filter: drop-shadow(0 8px 8px rgb(43 38 34 / 0.25));
+}
+
+.top[data-dimmed],
+.side[data-dimmed] {
+  opacity: 0.35;
+}
+
+/* 색 단계: 0 회색, 1~4 주 색상 진하기. 옆면은 같은 계열의 더 어두운 색 */
+.top[data-tier='0'] { fill: #efeae5; }
+.side[data-tier='0'] { fill: #d6cec6; }
+.top[data-tier='1'] { fill: #ffe0c7; }
+.side[data-tier='1'] { fill: #f0bf9b; }
+.top[data-tier='2'] { fill: #fdb785; }
+.side[data-tier='2'] { fill: #de8f58; }
+.top[data-tier='3'] { fill: #ec7a35; }
+.side[data-tier='3'] { fill: #bd5519; }
+.top[data-tier='4'] { fill: var(--color-primary); }
+.side[data-tier='4'] { fill: #7c2d12; }
+
+.top:focus-visible {
+  stroke: var(--gray-900);
+  stroke-width: 2.5;
+}
+
+.labels {
+  pointer-events: none;
+}
+
+.label {
+  transition: transform 180ms ease-out;
+}
+
+.name,
+.count {
+  text-anchor: middle;
+  fill: var(--gray-900);
+  paint-order: stroke;
+  stroke: rgb(255 255 255 / 0.85);
+  stroke-width: 3px;
+}
+
+.name {
+  font-size: 19px;
+  font-weight: var(--weight-semibold);
+}
+
+.count {
+  font-size: 17px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.label[data-on-dark] .name,
+.label[data-on-dark] .count {
+  fill: var(--white);
+  stroke: rgb(124 45 18 / 0.6);
+}
+
+.leader {
+  stroke: var(--gray-600);
+  stroke-width: 1;
+}
+
+.inset rect {
+  fill: none;
+  stroke: var(--gray-200);
+  stroke-dasharray: 4 3;
+}
+
+.islandName {
+  font-size: 15px;
+  fill: var(--gray-600);
+}
+
+.dokdo {
+  fill: var(--gray-600);
+}
+
+.stage[data-selected] .label:not([data-active]) {
+  opacity: 0.4;
+}
+
+
+.islandOutline {
+  fill: none;
+  stroke: var(--gray-600);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+
+@keyframes lift {
+  from {
+    transform: translateY(0);
+  }
+}

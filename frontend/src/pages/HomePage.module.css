@@ -1,0 +1,122 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-bottom: var(--space-8);
+}
+
+.level {
+  margin: var(--space-4) var(--space-4) 0;
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-weak);
+}
+
+.levelTitle {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.levelChips {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.levelHint {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--gray-600);
+}
+
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--space-4);
+}
+
+.h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-4);
+}
+
+.festival {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--white);
+  text-decoration: none;
+}
+
+.festival:hover .festivalTitle {
+  text-decoration: underline;
+}
+
+.festivalTitle {
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+}
+
+.festivalBody {
+  font-size: var(--text-sm);
+  color: var(--gray-600);
+}
+
+@media (min-width: 1024px) {
+  .page {
+    padding: var(--space-6) var(--space-6) var(--space-8);
+  }
+
+  .level {
+    margin: 0;
+    padding: var(--space-6);
+  }
+
+  .list {
+    padding: 0;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-8);
+  }
+
+  .sectionHead {
+    padding: 0;
+  }
+
+  .festival {
+    margin: 0;
+  }
+}

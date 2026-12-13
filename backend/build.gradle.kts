@@ -26,6 +26,10 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-mysql")
     implementation("org.apache.commons:commons-csv:1.14.1")
+    implementation("io.github.openfeign.querydsl:querydsl-jpa:7.8.2")
+    annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:7.8:jpa")
+    annotationProcessor("jakarta.persistence:jakarta.persistence-api")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
     runtimeOnly("com.mysql:mysql-connector-j")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
@@ -50,6 +54,8 @@ val integrationTest by tasks.registering(Test::class) {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     include("**/*IT.class")
+    systemProperty("user.timezone", "UTC") // 운영 서버(UTC)와 같은 조건에서 마감 시각 경계를 확인한다
+    systemProperty("updateOpenApi", System.getProperty("updateOpenApi") ?: "false")
     shouldRunAfter(tasks.test)
 }
 

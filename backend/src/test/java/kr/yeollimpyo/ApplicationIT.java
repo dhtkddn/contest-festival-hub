@@ -56,6 +56,12 @@ class ApplicationIT {
     }
 
     @Test
+    void apiDocsAreOffByDefault() {
+        assertThat(mvc.get().uri("/v3/api-docs")).hasStatus(404);
+        assertThat(mvc.get().uri("/swagger-ui/index.html")).hasStatus(404);
+    }
+
+    @Test
     void errorResponseDoesNotLeakStackTrace() {
         assertThat(mvc.get().uri("/api/v1/no-such-path"))
                 .bodyText()

@@ -1,0 +1,19 @@
+.box {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.body {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--gray-600);
+}
+
+.action {
+  margin-top: var(--space-4);
+}
