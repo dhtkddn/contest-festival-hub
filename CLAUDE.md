@@ -17,10 +17,14 @@
 - 로그인까지 로컬에서 쓰려면 백엔드 실행에 `AUTH_COOKIE_SECURE=false`를 더한다(http라서). 메일은 Mailpit(http://localhost:8025)에 쌓인다. `AUTH_JWT_SECRET`은 local이 아니면 필수(32바이트 이상)
 - 회원 흐름 실제 확인(가입 → 메일 → 인증 → 찜 → 재설정 → 탈퇴): `cd frontend && node scripts/member-flow.mjs`
 - 알림 흐름 실제 확인: `cd frontend && node scripts/notify-flow.mjs prepare` → 찜 알림 명령 `--app.command=send-notifications`(아래 초기 데이터와 같은 방식, 웹 서버와 같은 `AUTH_JWT_SECRET`·고정 시각을 줘야 수신 거부 링크가 맞는다) → `node scripts/notify-flow.mjs check`
+- 관리자 만들기(직접 가입 없음): `ADMIN_PASSWORD='12자 이상' ./gradlew bootRun --args='--app.command=create-admin --app.admin.email=<이메일> --spring.main.web-application-type=none'` → 화면에 한 번 나오는 값을 인증 앱에 넣는다. 다시 만들 때는 `--app.admin.reset=true`. 로컬에서는 이 명령과 웹 서버에 같은 `AUTH_JWT_SECRET`을 준다
+- 관리자 흐름 실제 확인: `cd frontend && ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_TOTP_SECRET=... node scripts/admin-flow.mjs` (관리자 화면은 http://localhost:5173/admin)
+- 링크 점검 손으로 돌리기: `--app.command=check-links` (아래 초기 데이터와 같은 방식)
+- 공유 미리보기 확인: `cd frontend && npm run build` 뒤 백엔드 실행에 `APP_WEB_INDEX_HTML=../frontend/dist/index.html` → `curl localhost:8080/contests/1`
 - 초기 데이터: `./gradlew bootRun --args='--app.command=import-initial --spring.main.web-application-type=none'`
 - 견본 공모전 200건 + 견본 축제 150건(local·staging만): `--app.command=generate-samples` (위와 같은 방식)
 - 공공데이터 축제(전국문화축제표준데이터 CSV): `--app.command=import-festivals --app.import.file=<경로>` (위와 같은 방식)
-- 지도 경로 다시 만들기: `cd frontend && npm run gen:map` (경계 파일은 `data/geo/README.md`)
+- 지도 경로 다시 만들기: `cd frontend && npm run gen:map` (경계 파일은 `data/geo/README.md`). 아이콘·미리보기 이미지: `npm run gen:icons`
 - 웹: `cd frontend && npm ci && npm run dev` (5173, `/api`는 8080으로 프록시)
 - 웹 확인: `npm run lint && npm run typecheck && npm test && npm run build`
 - 비밀 값 검사: `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact`

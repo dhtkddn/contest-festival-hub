@@ -21,6 +21,12 @@ public class ContestWriter {
     /** 공모전 한 건과 딸린 행(분야, 대상, 참가 형태, 주최 유형, 지역 제한, 링크)을 넣고 id를 돌려준다. */
     public long insert(String key, ContestRow c, Map<String, Long> categoryIdByName, boolean sample,
             List<String> warnings) {
+        return insert(key, c, categoryIdByName, sample, warnings, sample ? "sample" : InitialDataImporter.IMPORTED_BY);
+    }
+
+    /** @param by 누가 넣었는지(created_by). 관리자 CSV 등록은 "admin:번호" */
+    public long insert(String key, ContestRow c, Map<String, Long> categoryIdByName, boolean sample,
+            List<String> warnings, String by) {
         GeneratedKeyHolder keys = new GeneratedKeyHolder();
         jdbc.sql("""
                 INSERT INTO contest (import_key, title, host_name, organizer_name, team_min, team_max, recruit_count,
@@ -58,7 +64,7 @@ public class ContestWriter {
                 .param("source", c.sourceUrl())
                 .param("verified", c.lastVerifiedOn())
                 .param("sample", sample)
-                .param("by", sample ? "sample" : InitialDataImporter.IMPORTED_BY)
+                .param("by", by)
                 .update(keys);
         long id = keys.getKey().longValue();
 

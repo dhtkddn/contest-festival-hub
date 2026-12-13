@@ -20,7 +20,31 @@ import { PastContestsPage } from '../pages/PastContestsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { Layout } from './Layout'
 
+type AdminPages = typeof import('../pages/admin')
+
+/** 관리자 화면은 그 주소에 갈 때만 내려받는다. */
+function admin(name: keyof AdminPages) {
+  return async () => ({ Component: (await import('../pages/admin'))[name] })
+}
+
 export const routes: RouteObject[] = [
+  {
+    path: '/admin',
+    lazy: admin('AdminLayout'),
+    children: [
+      { index: true, lazy: admin('AdminDashboardPage') },
+      { path: 'contests', lazy: admin('AdminContestsPage') },
+      { path: 'contests/new', lazy: admin('AdminContestFormPage') },
+      { path: 'contests/:id', lazy: admin('AdminContestFormPage') },
+      { path: 'festivals', lazy: admin('AdminFestivalsPage') },
+      { path: 'festivals/new', lazy: admin('AdminFestivalFormPage') },
+      { path: 'festivals/:id', lazy: admin('AdminFestivalFormPage') },
+      { path: 'import', lazy: admin('AdminImportPage') },
+      { path: 'links', lazy: admin('AdminLinksPage') },
+      { path: 'feedback', lazy: admin('AdminFeedbackPage') },
+      { path: 'audit', lazy: admin('AdminAuditPage') },
+    ],
+  },
   {
     path: '/',
     Component: Layout,

@@ -185,6 +185,7 @@ erDiagram
         varchar kind "OFFICIAL(지자체·주최), GOV_LIST(문체부 목록), TOURISM_ORG(관광공사), AGGREGATOR(모음 글)"
         datetime last_checked_at
         int last_status
+        int fail_count "연속 실패 횟수(V8)"
     }
     member {
         bigint id PK
@@ -283,7 +284,8 @@ erDiagram
         bigint id PK
         varchar email UK
         varchar password_hash
-        varchar totp_secret_enc "암호화 저장"
+        varchar totp_secret_enc "AES-GCM 암호화 저장"
+        datetime last_login_at
     }
     admin_audit_log {
         bigint id PK

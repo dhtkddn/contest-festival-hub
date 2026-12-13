@@ -29,6 +29,7 @@
 | U2 | 이름 "열림표"의 상표(KIPRIS) 확인, 도메인 구입 | 9단계 전(7주차) | 미확인 | 20분 |
 | U14 | SonarCloud 가입·저장소 연결(토큰은 GitHub 저장소 Secrets에 `SONAR_TOKEN`), NVD API 키 발급(Secrets에 `NVD_API_KEY`) | 가능하면 3단계 전, 늦어도 11단계 | 0 | 30분 |
 | ~~U15~~ | ~~지도 경계 데이터 SGIS 키~~ **필요 없어짐**(2026-12-13). 키 없이 쓸 수 있는 공개 가공본(출처 표시 조건)으로 바꿨다. `data/geo/README.md` | | 0 | |
+| U16 | 운영 서버에서 관리자 계정 만들기: `ADMIN_PASSWORD='12자 이상' ... --app.command=create-admin --app.admin.email=<내 이메일>`(CLAUDE.md "명령"). 화면에 한 번 나오는 값을 휴대폰 인증 앱(Google Authenticator 등)에 넣는다. 비밀번호와 그 값은 저에게 알려 주지 않는다 | 9단계(8주차) | 0 | 10분 |
 | U11 | 서버에서 초기 설정·배포 명령 실행(관문 C에서 순서 제공) | 9단계(8주차) | 0 | 1시간 |
 
 ## U1 서버 대안 (A1 생성이 안 될 때)

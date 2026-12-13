@@ -74,6 +74,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/festivals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 축제 한 건(수정 화면용) */
+        get: operations["festival"];
+        /**
+         * 축제 수정
+         * @description 보낸 값으로 전부 바꾼다.
+         */
+        put: operations["updateFestival"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 공모전 한 건(수정 화면용) */
+        get: operations["contest"];
+        /**
+         * 공모전 수정
+         * @description 보낸 값으로 전부 바꾼다.
+         */
+        put: operations["updateContest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications/unsubscribe": {
         parameters: {
             query?: never;
@@ -315,6 +357,184 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/imports/festivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 공공데이터 축제 CSV 가져오기
+         * @description 전국문화축제표준데이터 CSV(5MB까지). 같은 축제는 갱신한다.
+         */
+        post: operations["importFestivals"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/imports/contests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 공모전 CSV 일괄 등록
+         * @description 형식은 data/initial/contests.csv와 같다(UTF-8, 1MB까지). dryRun=true면 검사만 한다. 한 행이라도 읽지 못하면 아무것도 넣지 않는다.
+         */
+        post: operations["importContests"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/festivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 축제 목록(숨김 포함)
+         * @description 최근 등록순, 50건씩.
+         */
+        get: operations["festivals"];
+        put?: never;
+        /** 축제 등록 */
+        post: operations["createFestival"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/festivals/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 축제 숨김 */
+        post: operations["hideFestival"];
+        /** 축제 숨김 해제 */
+        delete: operations["unhideFestival"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 공모전 목록(숨김 포함)
+         * @description 최근 등록순, 50건씩.
+         */
+        get: operations["contests"];
+        put?: never;
+        /** 공모전 등록 */
+        post: operations["createContest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/contests/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 공모전 숨김 */
+        post: operations["hideContest"];
+        /** 공모전 숨김 해제 */
+        delete: operations["unhideContest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 관리자 로그인 2단계
+         * @description 인증 앱의 6자리 번호. 30분짜리 관리자 토큰을 준다.
+         */
+        post: operations["totp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 관리자 로그인 1단계
+         * @description 이메일과 비밀번호. 2단계에 쓸 5분짜리 값을 준다.
+         */
+        post: operations["login_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inbox/feedback/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 의견 처리 상태 바꾸기
+         * @description 확인, 반영 예정, 반영 완료, 반영 안 함(이유).
+         */
+        patch: operations["updateFeedback"];
+        trace?: never;
+    };
     "/api/v1/regions": {
         parameters: {
             query?: never;
@@ -402,7 +622,7 @@ export interface paths {
          * 찜한 축제
          * @description 최근에 찜한 순. 끝난 것도 나온다.
          */
-        get: operations["festivals"];
+        get: operations["festivals_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -422,7 +642,7 @@ export interface paths {
          * 찜한 공모전
          * @description 최근에 찜한 순. 마감된 것도 나온다.
          */
-        get: operations["contests"];
+        get: operations["contests_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -608,6 +828,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 운영 수치 */
+        get: operations["stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/link-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 죽은 링크 목록
+         * @description 마지막 점검에서 실패한 링크. failCount는 연속 실패 횟수, lastStatus 0은 연결 자체를 못 했거나 막은 주소.
+         */
+        get: operations["dead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/inbox/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 받은 의견
+         * @description 최근 200건. status로 거른다.
+         */
+        get: operations["feedback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 관리자 작업 기록
+         * @description 최근 200건.
+         */
+        get: operations["recent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -646,6 +943,101 @@ export interface components {
             d1: boolean;
             d0: boolean;
             festivalEve: boolean;
+        };
+        FestivalInput: {
+            name: string;
+            sidoCode: string;
+            sigunguCode: string | null;
+            place: string | null;
+            roadAddress: string | null;
+            jibunAddress: string | null;
+            latitude: number | null;
+            longitude: number | null;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string | null;
+            openingHours: string | null;
+            fee: string | null;
+            contact: string | null;
+            organizer: string | null;
+            note: string | null;
+            sourceUrl: string | null;
+            /** Format: date */
+            lastVerifiedOn: string | null;
+            links: components["schemas"]["FestivalLinkInput"][];
+        };
+        FestivalLinkInput: {
+            url: string;
+            /** @enum {string} */
+            kind: "OFFICIAL" | "GOV_LIST" | "TOURISM_ORG" | "AGGREGATOR";
+            primary: boolean;
+        };
+        ContestInput: {
+            title: string;
+            hostName: string;
+            organizerName: string | null;
+            /** Format: date */
+            applyStart: string | null;
+            /** Format: date */
+            applyEndDate: string;
+            /** Format: time-local */
+            applyEndTime: string | null;
+            firstCome: boolean;
+            categoryIds: number[];
+            targets: ("ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL")[];
+            participation: ("INDIVIDUAL" | "TEAM" | "ORGANIZATION")[];
+            hostTypes: ("GOV" | "PUBLIC" | "COMPANY" | "UNIVERSITY" | "NONPROFIT")[];
+            /** @enum {string|null} */
+            progressMode: "ONLINE" | "OFFLINE" | "HYBRID" | "SUBMISSION" | null;
+            /** Format: int32 */
+            teamMin: number | null;
+            /** Format: int32 */
+            teamMax: number | null;
+            /** Format: int32 */
+            recruitCount: number | null;
+            /** Format: int32 */
+            ageMin: number | null;
+            /** Format: int32 */
+            ageMax: number | null;
+            regionRestrictionText: string | null;
+            regionCodes: string[];
+            affiliationRestricted: boolean;
+            affiliationText: string | null;
+            eligibilityRaw: string | null;
+            /** Format: int64 */
+            totalPrizeKrw: number | null;
+            benefits: string | null;
+            applyMethod: string | null;
+            entryFee: string | null;
+            internalNote: string | null;
+            sourceUrl: string | null;
+            /** Format: date */
+            lastVerifiedOn: string | null;
+            links: components["schemas"]["ContestLinkInput"][];
+            schedules: components["schemas"]["ScheduleInput"][];
+        };
+        ContestLinkInput: {
+            url: string;
+            /** @enum {string} */
+            kind: "OFFICIAL_APPLY" | "OFFICIAL_NOTICE" | "OFFICIAL_HOME" | "AGGREGATOR" | "PRESS" | "OTHER";
+            primary: boolean;
+        };
+        ScheduleInput: {
+            /** @enum {string} */
+            kind: "APPLY" | "BRIEFING" | "PRELIM" | "FINAL" | "ANNOUNCE" | "ETC";
+            label: string;
+            /** Format: date */
+            startDate: string | null;
+            /** Format: date */
+            endDate: string | null;
+            /** Format: time-local */
+            atTime: string | null;
+            /** @enum {string|null} */
+            method: "ONLINE" | "OFFLINE" | "POSTAL" | "MIXED" | null;
+            methodText: string | null;
+            place: string | null;
+            memo: string | null;
         };
         UnsubscribeRequest: {
             token: string;
@@ -697,6 +1089,48 @@ export interface components {
         };
         TokenRequest: {
             token: string;
+        };
+        PublicFestivalReport: {
+            /** Format: int32 */
+            inserted: number;
+            /** Format: int32 */
+            updated: number;
+            /** Format: int32 */
+            skipped: number;
+            warnings: string[];
+        };
+        ContestCsvReport: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            added: number;
+            /** Format: int32 */
+            existing: number;
+            warnings: string[];
+            errors: string[];
+            applied: boolean;
+        };
+        Created: {
+            /** Format: int64 */
+            id: number;
+        };
+        TotpRequest: {
+            challengeToken: string;
+            code: string;
+        };
+        AdminSession: {
+            accessToken: string;
+            /** Format: int64 */
+            expiresInSeconds: number;
+            email: string;
+        };
+        Challenge: {
+            challengeToken: string;
+        };
+        FeedbackUpdate: {
+            /** @enum {string} */
+            status: "NEW" | "CHECKED" | "PLANNED" | "DONE" | "REJECTED";
+            rejectReason: string | null;
         };
         Sido: {
             code: string;
@@ -983,6 +1417,90 @@ export interface components {
             name: string;
             children: components["schemas"]["CategoryNode"][];
         };
+        Stats: {
+            /** Format: int64 */
+            members: number;
+            /** Format: int64 */
+            verifiedMembers: number;
+            /** Format: int64 */
+            bookmarks: number;
+            /** Format: int64 */
+            openContests: number;
+            /** Format: int64 */
+            upcomingFestivals: number;
+            /** Format: int64 */
+            hiddenContests: number;
+            /** Format: int64 */
+            hiddenFestivals: number;
+            /** Format: int64 */
+            newFeedback: number;
+            /** Format: int64 */
+            notificationsSent7d: number;
+            /** Format: int64 */
+            notificationsFailed7d: number;
+            /** Format: int64 */
+            deadLinks: number;
+            usageEvents7d: {
+                [key: string]: number;
+            };
+        };
+        DeadLink: {
+            /** @enum {string} */
+            targetType: "CONTEST" | "FESTIVAL";
+            /** Format: int64 */
+            targetId: number;
+            title: string;
+            url: string;
+            kind: string;
+            /** Format: int32 */
+            lastStatus: number;
+            /** Format: int32 */
+            failCount: number;
+            /** Format: date-time */
+            lastCheckedAt: string;
+        };
+        FeedbackRow: {
+            /** Format: int64 */
+            id: number;
+            message: string;
+            choiceAnswer: string | null;
+            /** @enum {string} */
+            status: "NEW" | "CHECKED" | "PLANNED" | "DONE" | "REJECTED";
+            rejectReason: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+        };
+        Page: {
+            items: components["schemas"]["Row"][];
+            /** Format: int64 */
+            total: number;
+        };
+        Row: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            sub: string | null;
+            /** Format: date */
+            date: string;
+            hidden: boolean;
+            sample: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AuditRow: {
+            /** Format: int64 */
+            id: number;
+            adminEmail: string;
+            action: string;
+            targetType: string;
+            /** Format: int64 */
+            targetId: number | null;
+            diff: string | null;
+            /** Format: date-time */
+            at: string;
+        };
         WithdrawRequest: {
             password: string;
         };
@@ -1142,6 +1660,98 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    festival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FestivalInput"];
+                };
+            };
+        };
+    };
+    updateFestival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FestivalInput"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContestInput"];
+                };
+            };
+        };
+    };
+    updateContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContestInput"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -1438,6 +2048,302 @@ export interface operations {
             };
         };
     };
+    importFestivals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicFestivalReport"];
+                };
+            };
+        };
+    };
+    importContests: {
+        parameters: {
+            query?: {
+                dryRun?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/csv": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContestCsvReport"];
+                };
+            };
+        };
+    };
+    festivals: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Page"];
+                };
+            };
+        };
+    };
+    createFestival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FestivalInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Created"];
+                };
+            };
+        };
+    };
+    hideFestival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unhideFestival: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    contests: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Page"];
+                };
+            };
+        };
+    };
+    createContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContestInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Created"];
+                };
+            };
+        };
+    };
+    hideContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unhideContest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    totp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSession"];
+                };
+            };
+        };
+    };
+    login_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Challenge"];
+                };
+            };
+        };
+    };
+    updateFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackUpdate"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     regions: {
         parameters: {
             query?: never;
@@ -1521,7 +2427,7 @@ export interface operations {
             };
         };
     };
-    festivals: {
+    festivals_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1541,7 +2447,7 @@ export interface operations {
             };
         };
     };
-    contests: {
+    contests_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1794,6 +2700,88 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CategoryNode"][];
+                };
+            };
+        };
+    };
+    stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Stats"];
+                };
+            };
+        };
+    };
+    dead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeadLink"][];
+                };
+            };
+        };
+    };
+    feedback: {
+        parameters: {
+            query?: {
+                status?: "NEW" | "CHECKED" | "PLANNED" | "DONE" | "REJECTED" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FeedbackRow"][];
+                };
+            };
+        };
+    };
+    recent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AuditRow"][];
                 };
             };
         };

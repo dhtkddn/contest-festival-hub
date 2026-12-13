@@ -59,13 +59,18 @@ public class AccessTokens {
     }
 
     public String issue(long memberId, String role) {
+        return issue(String.valueOf(memberId), role, TTL);
+    }
+
+    /** 회원이 아닌 주체(관리자)의 토큰. 권한 이름이 달라 회원 주소와 관리자 주소가 서로의 토큰을 받지 않는다. */
+    public String issue(String subject, String role, Duration ttl) {
         // 검증 쪽이 실제 시각으로 만료를 보므로, 고정 시계(로컬 화면 확인)와 무관하게 실제 시각으로 만든다
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .subject(String.valueOf(memberId))
+                .subject(subject)
                 .claim("role", role)
                 .issuedAt(now)
-                .expiresAt(now.plus(TTL))
+                .expiresAt(now.plus(ttl))
                 .build();
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();

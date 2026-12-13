@@ -28,7 +28,7 @@
 
 | 일 | 무엇 | 테스트 |
 |---|---|---|
-| 1 | V8: `admin_user`, `admin_audit_log`, `link_check` | |
+| 1 | V8: `admin_user`, `admin_audit_log`, `festival_link.fail_count` (`link_check` 테이블은 만들지 않음, ADR-0022) | |
 | 2 | 관리자 계정 만들기 명령(`create-admin`), 로그인 2단계(비밀번호 → TOTP), 관리자 토큰 | 직접 가입 불가, TOTP 없이는 관리자 주소 403, 일반 회원 토큰으로 403 |
 | 3 | 공모전·축제 등록, 수정, 숨김, CSV 일괄 등록(미리보기 후 반영) | 작업마다 감사 기록, 크기·형식 검증 |
 | 4 | 링크 점검(하루 한 번), 죽은 링크 목록 | 내부망·루프백·링크로컬 주소 차단, 리다이렉트 3회 제한, http/https만 |
