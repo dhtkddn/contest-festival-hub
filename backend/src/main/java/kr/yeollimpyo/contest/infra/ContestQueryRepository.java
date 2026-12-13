@@ -18,7 +18,6 @@ import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.NumberPath;
-import com.querydsl.core.types.dsl.TimeExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDate;
@@ -184,11 +183,12 @@ public class ContestQueryRepository {
         return JPAExpressions.selectOne().from(table).where(contestId.eq(contest.id), condition).exists();
     }
 
-    /** ContestPeriod와 같은 규칙: 마감 시각 없으면 그날 끝까지, 있으면 그 시각부터 마감. 시작 없으면 접수 중. */
+    /**
+     * ContestPeriod와 같은 규칙: 접수가 끝나는 시각(apply_closes_at, V9의 계산 열)이 아직 오지 않았으면 마감 전.
+     * 한 열의 범위 조건이라 ix_contest_closes 인덱스로 좁혀진다(ADR-0025). 시작 시각이 없으면 접수 중.
+     */
     private static BooleanExpression statusIn(ContestSearch s, LocalDateTime now) {
-        BooleanExpression notClosed = contest.applyEndDate.gt(now.toLocalDate())
-                .or(contest.applyEndDate.eq(now.toLocalDate())
-                        .and(contest.applyEndTime.isNull().or(contest.applyEndTime.gt(now.toLocalTime()))));
+        BooleanExpression notClosed = contest.applyClosesAt.gt(now);
         boolean open = s.statuses().contains(ContestStatus.OPEN);
         boolean upcoming = s.statuses().contains(ContestStatus.UPCOMING);
         if (open && upcoming) return notClosed;
@@ -197,33 +197,22 @@ public class ContestQueryRepository {
         return notClosed.not();
     }
 
-    private static TimeExpression<java.time.LocalTime> effectiveEndTime() {
-        return Expressions.timeTemplate(java.time.LocalTime.class, "coalesce({0}, {1})",
-                contest.applyEndTime, ContestCursor.END_OF_DAY);
-    }
-
     private static OrderSpecifier<?>[] orderBy(ContestSort sort) {
         return switch (sort) {
-            case DEADLINE -> new OrderSpecifier<?>[] {
-                    contest.applyEndDate.asc(), effectiveEndTime().asc(), contest.id.asc()};
+            case DEADLINE -> new OrderSpecifier<?>[] {contest.applyClosesAt.asc(), contest.id.asc()};
             case LATEST -> new OrderSpecifier<?>[] {contest.createdAt.desc(), contest.id.desc()};
             case PRIZE -> new OrderSpecifier<?>[] {contest.totalPrizeKrw.desc().nullsLast(), contest.id.desc()};
-            case CLOSED -> new OrderSpecifier<?>[] {
-                    contest.applyEndDate.desc(), effectiveEndTime().desc(), contest.id.desc()};
+            case CLOSED -> new OrderSpecifier<?>[] {contest.applyClosesAt.desc(), contest.id.desc()};
         };
     }
 
     /** 정렬 순서에서 커서 항목보다 뒤에 오는 것. */
     private static BooleanExpression after(ContestCursor c) {
         return switch (c.sort()) {
-            case DEADLINE -> contest.applyEndDate.gt(c.endDate())
-                    .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().gt(c.endTime())))
-                    .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().eq(c.endTime()))
-                            .and(contest.id.gt(c.id())));
-            case CLOSED -> contest.applyEndDate.lt(c.endDate())
-                    .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().lt(c.endTime())))
-                    .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().eq(c.endTime()))
-                            .and(contest.id.lt(c.id())));
+            case DEADLINE -> contest.applyClosesAt.gt(c.closesAt())
+                    .or(contest.applyClosesAt.eq(c.closesAt()).and(contest.id.gt(c.id())));
+            case CLOSED -> contest.applyClosesAt.lt(c.closesAt())
+                    .or(contest.applyClosesAt.eq(c.closesAt()).and(contest.id.lt(c.id())));
             case LATEST -> contest.createdAt.lt(c.createdAt())
                     .or(contest.createdAt.eq(c.createdAt()).and(contest.id.lt(c.id())));
             case PRIZE -> c.prize() == null

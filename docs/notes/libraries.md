@@ -89,3 +89,16 @@
 - 보내기: `POST https://fcm.googleapis.com/v1/projects/{project_id}/messages:send`, 본문 `{ "message": { "token", "notification": { "title", "body" }, "data": { … } } }`. `data` 값은 모두 문자열.
 - 오류: 404 `UNREGISTERED`는 토큰 삭제, 400 `INVALID_ARGUMENT`는 내용 오류일 수 있어 삭제하지 않음, 429·5xx는 나중에 다시. (firebase.google.com/docs/cloud-messaging, 2026-12-13)
 - 실제 FCM으로는 보내 보지 못했다(Firebase 프로젝트 없음, U8). 로컬 가짜 서버로 요청 모양과 오류 처리만 확인했다.
+
+## k6 2.4 (8단계, 부하 시험)
+
+- `options.scenarios`에 실행 방식(`ramping-vus` 등)과 `exec`(돌릴 함수 이름)를 적는다. 요청에 `tags`를 붙이면 `http_req_duration{kind:list}`처럼 꼬리표별 기준(`thresholds`)을 둘 수 있다. (Context7 `/grafana/k6-docs` v2.4, 2026-12-14)
+- 기준을 넘으면 k6가 종료 코드 99로 끝난다. 스크립트에서 `set -e`를 쓰면 다음 시나리오가 돌지 않는다.
+- `handleSummary(data)`가 돌려준 객체의 키가 파일 경로면 그 파일로 쓴다. p99는 기본 요약에 없어 `summaryTrendStats`에 넣어야 한다.
+- 도커로 돌릴 때 `--network host`, 결과 파일을 쓰려면 `--user`로 현재 사용자를 준다.
+
+## MySQL 실행 계획 (8단계)
+
+- `EXPLAIN ANALYZE`는 실제로 돌려 본 시간과 행 수를 보여 준다. 어림(rows=)과 실제(actual rows=)가 크게 다르면 통계가 틀렸거나 인덱스 모양이 맞지 않는 것이다.
+- 어떤 문장이 시간을 쓰는지는 `performance_schema.events_statements_summary_by_digest`(문장 모양별 횟수, 합계 시간, 읽은 행 수). 재기 전에 `TRUNCATE`로 비운다.
+- 계산 열: `GENERATED ALWAYS AS (식) STORED`. 인덱스를 걸 수 있고 INSERT에서 값을 주지 않는다. JPA에서는 `@Column(insertable = false, updatable = false)`.

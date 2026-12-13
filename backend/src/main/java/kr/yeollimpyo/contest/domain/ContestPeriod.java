@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import kr.yeollimpyo.common.time.TimeConfig;
 
@@ -38,9 +37,11 @@ public record ContestPeriod(LocalDateTime applyStart, LocalDate applyEndDate, Lo
 
     /** 이 시각부터 마감(이 시각은 포함하지 않는다). */
     public Instant deadline() {
-        ZonedDateTime end = applyEndTime == null
-                ? applyEndDate.plusDays(1).atStartOfDay(TimeConfig.SEOUL)
-                : applyEndDate.atTime(applyEndTime).atZone(TimeConfig.SEOUL);
-        return end.toInstant();
+        return closesAt().atZone(TimeConfig.SEOUL).toInstant();
+    }
+
+    /** deadline()의 한국 시각. DB의 apply_closes_at 열(V9)과 같은 값이어야 한다(ContestQueryIT). */
+    public LocalDateTime closesAt() {
+        return applyEndTime == null ? applyEndDate.plusDays(1).atStartOfDay() : applyEndDate.atTime(applyEndTime);
     }
 }

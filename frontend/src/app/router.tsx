@@ -1,23 +1,6 @@
+import type React from 'react'
 import type { RouteObject } from 'react-router'
-import { ContestDetailPage } from '../pages/ContestDetailPage'
-import { ContestsPage } from '../pages/ContestsPage'
-import { FestivalDetailPage } from '../pages/FestivalDetailPage'
-import { FestivalListPage } from '../pages/FestivalListPage'
-import { FestivalsNearbyPage } from '../pages/FestivalsNearbyPage'
-import { FestivalsPage } from '../pages/FestivalsPage'
 import { HomePage } from '../pages/HomePage'
-import { PrivacyPage, TermsPage } from '../pages/LegalPage'
-import { LoginPage } from '../pages/LoginPage'
-import { MePage } from '../pages/MePage'
-import { MyBookmarksPage } from '../pages/MyBookmarksPage'
-import { MyCalendarPage } from '../pages/MyCalendarPage'
-import { PasswordResetConfirmPage, PasswordResetPage } from '../pages/PasswordResetPage'
-import { SignupPage } from '../pages/SignupPage'
-import { UnsubscribePage } from '../pages/UnsubscribePage'
-import { VerifyEmailPage } from '../pages/VerifyEmailPage'
-import { FeedbackPage } from '../pages/FeedbackPage'
-import { PastContestsPage } from '../pages/PastContestsPage'
-import { NotFoundPage } from '../pages/NotFoundPage'
 import { Layout } from './Layout'
 
 type AdminPages = typeof import('../pages/admin')
@@ -25,6 +8,14 @@ type AdminPages = typeof import('../pages/admin')
 /** 관리자 화면은 그 주소에 갈 때만 내려받는다. */
 function admin(name: keyof AdminPages) {
   return async () => ({ Component: (await import('../pages/admin'))[name] })
+}
+
+/**
+ * 첫 화면(홈)만 처음 묶음에 넣고 나머지 화면은 그 주소에 갈 때 내려받는다(8단계, 첫 화면 JS 줄이기).
+ * 지도 경로처럼 큰 자료가 홈에 딸려 오지 않는다.
+ */
+function page<M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M & string) {
+  return async () => ({ Component: (await load())[name] as React.ComponentType })
 }
 
 export const routes: RouteObject[] = [
@@ -50,26 +41,26 @@ export const routes: RouteObject[] = [
     Component: Layout,
     children: [
       { index: true, Component: HomePage },
-      { path: 'contests', Component: ContestsPage },
-      { path: 'contests/past', Component: PastContestsPage },
-      { path: 'contests/:id', Component: ContestDetailPage },
-      { path: 'festivals', Component: FestivalsPage },
-      { path: 'festivals/list', Component: FestivalListPage },
-      { path: 'festivals/nearby', Component: FestivalsNearbyPage },
-      { path: 'festivals/:id', Component: FestivalDetailPage },
-      { path: 'me', Component: MePage },
-      { path: 'me/bookmarks', Component: MyBookmarksPage },
-      { path: 'me/calendar', Component: MyCalendarPage },
-      { path: 'login', Component: LoginPage },
-      { path: 'signup', Component: SignupPage },
-      { path: 'verify-email', Component: VerifyEmailPage },
-      { path: 'password-reset', Component: PasswordResetPage },
-      { path: 'password-reset/confirm', Component: PasswordResetConfirmPage },
-      { path: 'unsubscribe', Component: UnsubscribePage },
-      { path: 'feedback', Component: FeedbackPage },
-      { path: 'terms', Component: TermsPage },
-      { path: 'privacy', Component: PrivacyPage },
-      { path: '*', Component: NotFoundPage },
+      { path: 'contests', lazy: page(() => import('../pages/ContestsPage'), 'ContestsPage') },
+      { path: 'contests/past', lazy: page(() => import('../pages/PastContestsPage'), 'PastContestsPage') },
+      { path: 'contests/:id', lazy: page(() => import('../pages/ContestDetailPage'), 'ContestDetailPage') },
+      { path: 'festivals', lazy: page(() => import('../pages/FestivalsPage'), 'FestivalsPage') },
+      { path: 'festivals/list', lazy: page(() => import('../pages/FestivalListPage'), 'FestivalListPage') },
+      { path: 'festivals/nearby', lazy: page(() => import('../pages/FestivalsNearbyPage'), 'FestivalsNearbyPage') },
+      { path: 'festivals/:id', lazy: page(() => import('../pages/FestivalDetailPage'), 'FestivalDetailPage') },
+      { path: 'me', lazy: page(() => import('../pages/MePage'), 'MePage') },
+      { path: 'me/bookmarks', lazy: page(() => import('../pages/MyBookmarksPage'), 'MyBookmarksPage') },
+      { path: 'me/calendar', lazy: page(() => import('../pages/MyCalendarPage'), 'MyCalendarPage') },
+      { path: 'login', lazy: page(() => import('../pages/LoginPage'), 'LoginPage') },
+      { path: 'signup', lazy: page(() => import('../pages/SignupPage'), 'SignupPage') },
+      { path: 'verify-email', lazy: page(() => import('../pages/VerifyEmailPage'), 'VerifyEmailPage') },
+      { path: 'password-reset', lazy: page(() => import('../pages/PasswordResetPage'), 'PasswordResetPage') },
+      { path: 'password-reset/confirm', lazy: page(() => import('../pages/PasswordResetPage'), 'PasswordResetConfirmPage') },
+      { path: 'unsubscribe', lazy: page(() => import('../pages/UnsubscribePage'), 'UnsubscribePage') },
+      { path: 'feedback', lazy: page(() => import('../pages/FeedbackPage'), 'FeedbackPage') },
+      { path: 'terms', lazy: page(() => import('../pages/LegalPage'), 'TermsPage') },
+      { path: 'privacy', lazy: page(() => import('../pages/LegalPage'), 'PrivacyPage') },
+      { path: '*', lazy: page(() => import('../pages/NotFoundPage'), 'NotFoundPage') },
     ],
   },
 ]

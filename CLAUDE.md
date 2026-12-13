@@ -26,6 +26,8 @@
 - 공공데이터 축제(전국문화축제표준데이터 CSV): `--app.command=import-festivals --app.import.file=<경로>` (위와 같은 방식)
 - 지도 경로 다시 만들기: `cd frontend && npm run gen:map` (경계 파일은 `data/geo/README.md`). 아이콘·미리보기 이미지: `npm run gen:icons`
 - 앱(Android, Node 24·JDK 21·Android SDK 필요): `cd frontend && cp .env.app.example .env.app.local`(값 채우기) → `npm run build:app` → `cd ../mobile/android && ./gradlew assembleDebug`. 서명한 AAB와 기기 점검표는 `docs/app-release.md`. 푸시를 보내려면 백엔드에 `FCM_CREDENTIALS_FILE=<서비스 계정 키 경로>`
+- 부하 시험(k6, 가짜 자료 1만 건): `loadtest/README.md`. 시험용 회원·찜은 `--app.command=generate-loadtest`(환경 변수 `LOADTEST_PASSWORD`, local·staging만). 결과는 `docs/performance/README.md`
+- 목록 캐시 끄기: `--app.cache.contest-list.enabled=false`(테스트는 기본으로 꺼져 있다)
 - 웹: `cd frontend && npm ci && npm run dev` (5173, `/api`는 8080으로 프록시)
 - 웹 확인: `npm run lint && npm run typecheck && npm test && npm run build`
 - 비밀 값 검사: `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 git /repo --redact`

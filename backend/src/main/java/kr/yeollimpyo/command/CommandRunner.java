@@ -13,6 +13,7 @@ import kr.yeollimpyo.importer.InitialDataImporter;
 import kr.yeollimpyo.importer.publicdata.PublicFestivalImporter;
 import kr.yeollimpyo.linkcheck.LinkCheckService;
 import kr.yeollimpyo.notification.application.DailyNotificationService;
+import kr.yeollimpyo.sample.LoadTestDataService;
 import kr.yeollimpyo.sample.SampleDataService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -43,11 +44,13 @@ class CommandRunner implements ApplicationRunner {
     private final Clock clock;
     private final AdminAuthService adminAuth;
     private final LinkCheckService linkCheck;
+    private final LoadTestDataService loadTest;
 
     CommandRunner(Environment env, InitialDataImporter importer, SampleDataService samples,
             PublicFestivalImporter festivals, ConfigurableApplicationContext context,
             DailyNotificationService notifications, Clock clock, AdminAuthService adminAuth,
-            LinkCheckService linkCheck) {
+            LinkCheckService linkCheck, LoadTestDataService loadTest) {
+        this.loadTest = loadTest;
         this.linkCheck = linkCheck;
         this.adminAuth = adminAuth;
         this.notifications = notifications;
@@ -77,6 +80,13 @@ class CommandRunner implements ApplicationRunner {
                     log.info("견본 공모전 {}건, 견본 축제 {}건 추가", samples.generate(count, seed),
                             samples.generateFestivals(festivalCount, seed));
                 }
+                // 부하 시험용 회원·찜(브리프 12절). 비밀번호는 환경 변수로만 받는다
+                case "generate-loadtest" -> {
+                    int members = env.getProperty("app.loadtest.members", Integer.class, 10_000);
+                    int perMember = env.getProperty("app.loadtest.bookmarks-per-member", Integer.class, 10);
+                    log.info("부하 시험용 자료 추가: {}", loadTest.generate(members, perMember,
+                            env.getProperty("LOADTEST_PASSWORD", ""), env.getProperty("app.samples.seed", Long.class, 42L)));
+                }
                 case "import-festivals" -> {
                     String file = env.getProperty("app.import.file");
                     if (file == null || file.isBlank()) {
@@ -102,7 +112,7 @@ class CommandRunner implements ApplicationRunner {
                 // 새벽 4시 점검을 손으로 돌린다
                 case "check-links" -> log.info("링크 점검 결과: {}", linkCheck.run());
                 default -> throw new IllegalArgumentException("알 수 없는 명령: " + command
-                        + " (import-initial, import-festivals, generate-samples, send-notifications, create-admin, check-links)");
+                        + " (import-initial, import-festivals, generate-samples, generate-loadtest, send-notifications, create-admin, check-links)");
             }
         } catch (RuntimeException e) {
             log.error("명령 실패: {}", command, e);

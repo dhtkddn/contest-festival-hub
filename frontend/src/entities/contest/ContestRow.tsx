@@ -51,7 +51,7 @@ export function ContestRow({ contest, currentYear }: { contest: Summary; current
 
 export function ContestRowSkeleton() {
   return (
-    <li className={styles.row} aria-hidden="true">
+    <li className={`${styles.row} ${styles.skeletonRow}`} aria-hidden="true">
       <div className={styles.link}>
         <div className={styles.deadline}>
           <Skeleton width={44} height={20} />

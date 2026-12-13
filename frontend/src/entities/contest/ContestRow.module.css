@@ -125,3 +125,8 @@ a.link:hover .title {
   font-weight: var(--weight-semibold);
   color: var(--gray-900);
 }
+
+/* 불러오는 중 자리. 실제 줄은 92~160px(제목 한두 줄, 꼬리표 유무)이라 가운데쯤으로 잡아 내용이 올 때 덜 밀리게 한다 */
+.skeletonRow {
+  min-height: 112px;
+}

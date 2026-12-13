@@ -19,17 +19,18 @@ describe('앱 셸', () => {
     expect(links.map((a) => a.textContent)).toEqual(['홈', '공모전', '축제', '내 정보'])
   })
 
-  it('현재 탭을 aria-current로 알린다', () => {
+  it('현재 탭을 aria-current로 알린다', async () => {
     renderAt('/festivals')
 
-    const nav = screen.getByRole('navigation', { name: '주요 메뉴' })
+    // 화면은 그 주소에 갈 때 내려받는다. 다 받은 뒤에 틀이 그려진다
+    const nav = await screen.findByRole('navigation', { name: '주요 메뉴' })
     expect(within(nav).getByRole('link', { name: '축제' })).toHaveAttribute('aria-current', 'page')
   })
 
-  it('없는 주소는 안내 화면을 보여 준다', () => {
+  it('없는 주소는 안내 화면을 보여 준다', async () => {
     renderAt('/no-such-page')
 
-    expect(screen.getByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없어요' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '홈으로 가기' })).toHaveAttribute('href', '/')
   })
 })

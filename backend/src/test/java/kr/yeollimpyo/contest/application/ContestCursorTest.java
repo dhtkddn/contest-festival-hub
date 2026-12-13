@@ -13,7 +13,7 @@ class ContestCursorTest {
 
     @Test
     void roundTripsEverySort() {
-        var deadline = ContestCursor.deadline(LocalDate.of(2026, 12, 20), null, 7);
+        var deadline = ContestCursor.deadline(LocalDateTime.of(2026, 12, 21, 0, 0), 7);
         var latest = ContestCursor.latest(LocalDateTime.of(2026, 12, 1, 10, 0, 0, 123_456_000), 8);
         var prizeKnown = ContestCursor.prize(1_000_000L, 9);
         var prizeUnknown = ContestCursor.prize(null, 10);
@@ -25,9 +25,11 @@ class ContestCursorTest {
     }
 
     @Test
-    void missingEndTimeSortsAsEndOfDay() {
-        assertThat(ContestCursor.deadline(LocalDate.of(2026, 12, 20), null, 1).endTime())
-                .isEqualTo(LocalTime.of(23, 59, 59));
+    void aCursorInTheOldShapeIsRefusedNotMisread() {
+        // 8단계 전의 커서(마감일|마감 시각|id). 새 커서와 조각 수가 달라 400으로 끝난다(첫 쪽부터 다시 부르면 된다)
+        String old = java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("DEADLINE|2026-12-20|23:59:59|7".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThatThrownBy(() -> ContestCursor.decode(old, ContestSort.DEADLINE)).isInstanceOf(BadRequestException.class);
     }
 
     @Test

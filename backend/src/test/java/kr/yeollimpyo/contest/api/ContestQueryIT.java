@@ -52,6 +52,26 @@ class ContestQueryIT {
         science = category(null, "과학", 2);
     }
 
+    // ---- 계산 열(V9) ----
+
+    @Test
+    void theClosingTimeColumnFollowsTheSameRuleAsContestPeriod() {
+        contest(c -> c.end("2026-12-20"));                    // 시각 없음: 다음 날 00:00
+        contest(c -> c.end("2026-12-31"));                    // 해를 넘김
+        contest(c -> c.end("2026-12-20").endTime("12:00"));
+        contest(c -> c.end("2026-12-20").endTime("23:59:59"));
+        contest(c -> c.end("2027-02-28").endTime("00:00"));
+
+        record Row(java.time.LocalDate date, java.time.LocalTime time, java.time.LocalDateTime closesAt) {}
+        var rows = jdbc.sql("SELECT apply_end_date, apply_end_time, apply_closes_at FROM contest")
+                .query((rs, n) -> new Row(rs.getObject(1, java.time.LocalDate.class),
+                        rs.getObject(2, java.time.LocalTime.class), rs.getObject(3, java.time.LocalDateTime.class)))
+                .list();
+
+        assertThat(rows).hasSize(5).allSatisfy(r -> assertThat(r.closesAt())
+                .isEqualTo(new kr.yeollimpyo.contest.domain.ContestPeriod(null, r.date(), r.time()).closesAt()));
+    }
+
     // ---- 목록 기본 ----
 
     @Test

@@ -84,7 +84,7 @@ describe('소분류 필터', () => {
   it('대분류를 고르면 소분류가 펼쳐지고, 소분류를 고르면 그 소분류만 찾는다', async () => {
     handler = () => ({ items: [], nextCursor: null, totalCount: 0 })
     const router = renderAt('/contests')
-    const panel = screen.getByRole('complementary', { name: '필터' })
+    const panel = await screen.findByRole('complementary', { name: '필터' })
 
     await userEvent.click(await within(panel).findByRole('button', { name: '과학' }))
     expect(router.state.location.search).toBe('?category=1')
@@ -166,8 +166,9 @@ describe('내 주변 축제', () => {
     vi.stubGlobal('navigator', { ...navigator, onLine: true, geolocation: { getCurrentPosition } })
     renderAt('/festivals/nearby')
 
+    const find = await screen.findByRole('button', { name: '내 위치로 찾기' })
     expect(getCurrentPosition).not.toHaveBeenCalled()
-    await userEvent.click(screen.getByRole('button', { name: '내 위치로 찾기' }))
+    await userEvent.click(find)
 
     expect(await screen.findByText('위치를 쓸 수 없어요')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '전국 지도에서 찾기' })).toHaveAttribute('href', '/festivals')
@@ -181,7 +182,7 @@ describe('내 주변 축제', () => {
     vi.stubGlobal('navigator', { ...navigator, onLine: true, geolocation: { getCurrentPosition } })
     renderAt('/festivals/nearby')
 
-    await userEvent.click(screen.getByRole('button', { name: '내 위치로 찾기' }))
+    await userEvent.click(await screen.findByRole('button', { name: '내 위치로 찾기' }))
 
     expect(await screen.findByRole('link', { name: /청계천의 빛/ })).toHaveTextContent('1.2km')
     expect(await screen.findByText('지도를 불러오지 못해 목록만 보여 드려요.')).toBeInTheDocument()

@@ -6,6 +6,8 @@
 
 ## 공모전
 
+> 목록의 첫 쪽과 건수는 길어도 1분 동안 같은 답을 준다(ADR-0025). 관리자가 등록·수정·숨김 하면 바로 새로 만든다. 마감 임박순의 `cursor`는 8단계에서 모양이 바뀌어 예전 값은 400이 난다.
+
 | 메서드 | 주소 | 권한 | 설명 | 기능 |
 |---|---|---|---|---|
 | GET | `/contests` | 공개 | 목록. `level, category, participation, mode, hostType, noRegionLimit, age, q, sort(deadline\|latest\|prize), status(open\|upcoming), cursor, size` | CT-01~05 |
