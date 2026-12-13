@@ -1,0 +1,8 @@
+/* 디자인 토큰 자리. 색·글꼴·간격 값은 3단계에서 정한다(브리프 9.3절). */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --touch-target: 44px;
+}
