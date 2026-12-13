@@ -5,6 +5,10 @@ import { endSession, startSession } from '../../shared/auth/session'
 export type Me = Schemas['Me']
 export type BookmarkType = 'contests' | 'festivals'
 
+/** 서버(AuthService.PASSWORD_MIN/MAX)와 같은 값 */
+export const PASSWORD_MIN = 8
+export const PASSWORD_MAX = 64
+
 /** 로그인한 사람의 자료. 키가 모두 'me'로 시작해서 로그아웃할 때 한 번에 지운다. */
 export const meQueries = {
   profile: () =>

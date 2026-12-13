@@ -34,12 +34,13 @@ public class AuthController {
     /** 웹이 "로그인한 적 있음"을 알아보는 표시. 값에 비밀이 없어 스크립트가 읽어도 된다. 없으면 웹은 재발급을 부르지 않는다. */
     static final String HINT_COOKIE = "session_hint";
     private static final String COOKIE_PATH = "/api/v1/auth";
+    private static final String PASSWORD_SIZE_MESSAGE = "비밀번호는 8~64자로 정해 주세요.";
 
     public record SignupRequest(
             @NotBlank(message = "이메일을 입력해 주세요.") @Email(message = "이메일 주소 형식을 확인해 주세요.")
             @Size(max = 254, message = "이메일 주소가 너무 길어요.") String email,
             @NotBlank(message = "비밀번호를 입력해 주세요.")
-            @Size(min = AuthService.PASSWORD_MIN, max = AuthService.PASSWORD_MAX, message = "비밀번호는 8~64자로 정해 주세요.")
+            @Size(min = AuthService.PASSWORD_MIN, max = AuthService.PASSWORD_MAX, message = PASSWORD_SIZE_MESSAGE)
             String password,
             boolean over14,
             boolean agreedToTerms) {}
@@ -57,7 +58,7 @@ public class AuthController {
     public record PasswordResetConfirmRequest(
             @NotBlank(message = "주소가 올바르지 않아요.") @Size(max = 200) String token,
             @NotBlank(message = "새 비밀번호를 입력해 주세요.")
-            @Size(min = AuthService.PASSWORD_MIN, max = AuthService.PASSWORD_MAX, message = "비밀번호는 8~64자로 정해 주세요.")
+            @Size(min = AuthService.PASSWORD_MIN, max = AuthService.PASSWORD_MAX, message = PASSWORD_SIZE_MESSAGE)
             String newPassword) {}
 
     /** 리프레시 토큰은 본문에 싣지 않고 쿠키로만 준다. */

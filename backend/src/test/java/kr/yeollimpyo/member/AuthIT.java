@@ -228,6 +228,28 @@ class AuthIT {
         assertThat(Integer.parseInt(limited.getResponse().getHeader("Retry-After"))).isBetween(1, 600);
     }
 
+    @Test
+    void loginAttemptsOnOneAccountAreLimitedEvenFromManyAddresses() {
+        members.verifiedMember(EMAIL);
+        for (int i = 0; i < 19; i++) { // 주소를 바꿔 가며 한 계정을 두드린다
+            String ip = "203.0.113." + i;
+            assertThat(mvc.post().uri("/api/v1/auth/login").with(r -> { r.setRemoteAddr(ip); return r; })
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("email", EMAIL, "password", "wrong-password"))).exchange())
+                    .hasStatus(401);
+        }
+        assertThat(members.loginResult(EMAIL, MemberFixture.PASSWORD)).hasStatus(429);
+    }
+
+    @Test
+    void repeatedSignupsCannotFloodOneInbox() {
+        for (int i = 0; i < 3; i++) {
+            assertThat(members.signup(EMAIL)).hasStatus(202);
+        }
+        assertThat(members.signup(EMAIL)).hasStatus(429);
+        assertThat(members.mailsTo(EMAIL)).isLessThanOrEqualTo(3);
+    }
+
     // ---- 비밀번호 재설정 ----
 
     @Test

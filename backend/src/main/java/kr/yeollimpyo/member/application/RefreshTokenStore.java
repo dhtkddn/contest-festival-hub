@@ -1,9 +1,7 @@
 package kr.yeollimpyo.member.application;
 
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.Set;
 import kr.yeollimpyo.common.ratelimit.RateLimiter;
@@ -25,16 +23,13 @@ public class RefreshTokenStore {
     public record Rotated(long memberId, String newToken) {}
 
     private final StringRedisTemplate redis;
-    private final SecureRandom random = new SecureRandom();
 
     public RefreshTokenStore(StringRedisTemplate redis) {
         this.redis = redis;
     }
 
     public String issue(long memberId) {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String token = RandomTokens.next();
         String hash = RateLimiter.sha256(token);
         redis.opsForValue().set(tokenKey(hash), memberId + ":" + ACTIVE, TTL);
         redis.opsForSet().add(memberKey(memberId), hash);
@@ -47,7 +42,7 @@ public class RefreshTokenStore {
         String key = tokenKey(RateLimiter.sha256(token));
         String current = redis.opsForValue().get(key);
         if (current == null) return Optional.empty();
-        long memberId = Long.parseLong(current.substring(0, current.indexOf(':')));
+        long memberId = memberIdOf(current);
         // 읽고 바꾸기를 한 번에 해서, 같은 토큰이 동시에 두 번 와도 한쪽만 "활성"을 본다
         long nowSeconds = Instant.now().getEpochSecond();
         String previous = redis.opsForValue().getAndSet(key, memberId + ":" + USED + ":" + nowSeconds);
@@ -78,7 +73,7 @@ public class RefreshTokenStore {
         String current = redis.opsForValue().get(tokenKey(hash));
         if (current == null) return;
         redis.delete(tokenKey(hash));
-        redis.opsForSet().remove(memberKey(Long.parseLong(current.substring(0, current.indexOf(':')))), hash);
+        redis.opsForSet().remove(memberKey(memberIdOf(current)), hash);
     }
 
     /** 재사용 감지, 비밀번호 변경, 탈퇴: 그 회원의 모든 기기를 로그아웃시킨다. */
@@ -88,6 +83,11 @@ public class RefreshTokenStore {
             hashes.forEach(h -> redis.delete(tokenKey(h)));
         }
         redis.delete(memberKey(memberId));
+    }
+
+    /** 저장 값은 "회원번호:상태[:사용 시각]" 꼴이다. */
+    private static long memberIdOf(String value) {
+        return Long.parseLong(value.substring(0, value.indexOf(':')));
     }
 
     private static String tokenKey(String hash) {

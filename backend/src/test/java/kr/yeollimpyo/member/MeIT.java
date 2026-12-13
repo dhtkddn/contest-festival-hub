@@ -154,6 +154,16 @@ class MeIT {
         jdbc.sql("DELETE FROM festival WHERE id = ?").param(festival).update();
     }
 
+    @Test
+    void passwordGuessingThroughWithdrawalIsLimited() {
+        Login login = members.verifiedMember(EMAIL);
+        for (int i = 0; i < 5; i++) {
+            assertThat(delete(login, "wrong-password")).hasStatus(403);
+        }
+        assertThat(delete(login, MemberFixture.PASSWORD)).hasStatus(429);
+        assertThat(count("member")).isEqualTo(1);
+    }
+
     private MvcTestResult put(Login login, Map<String, ?> body) {
         return mvc.put().uri("/api/v1/me").header("Authorization", login.bearer())
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)).exchange();

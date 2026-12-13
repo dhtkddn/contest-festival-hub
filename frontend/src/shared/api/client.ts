@@ -26,17 +26,21 @@ const baseUrl = import.meta.env.VITE_API_BASE_URL || globalThis.location?.origin
 // fetch를 호출 시점에 찾게 해 테스트에서 바꿔 끼울 수 있게 한다
 export const api = createClient<paths>({ baseUrl, fetch: (request) => globalThis.fetch(request) })
 
+function needsLogin(schemaPath: string): boolean {
+  return schemaPath.startsWith('/api/v1/me')
+}
+
 // 내 정보·찜처럼 로그인이 필요한 주소에만 토큰을 붙인다. 공개 조회는 토큰 없이 보내 캐시가 갈리지 않게 한다.
 api.use({
   async onRequest({ request, schemaPath }) {
-    if (!schemaPath.startsWith('/api/v1/me')) return undefined
+    if (!needsLogin(schemaPath)) return undefined
     const token = await freshAccessToken()
     if (token) request.headers.set('Authorization', `Bearer ${token}`)
     return request
   },
   onResponse({ response, schemaPath }) {
     // 토큰이 있는데도 401이면 세션이 끝난 것이다(탈퇴, 다른 기기에서 비밀번호 변경)
-    if (response.status === 401 && schemaPath.startsWith('/api/v1/me')) endSession()
+    if (response.status === 401 && needsLogin(schemaPath)) endSession()
     return undefined
   },
 })

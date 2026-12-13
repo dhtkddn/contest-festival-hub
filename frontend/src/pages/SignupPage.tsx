@@ -1,14 +1,12 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
-import { authApi } from '../entities/member/api'
+import { authApi, PASSWORD_MAX, PASSWORD_MIN } from '../entities/member/api'
 import { GuardianNote } from '../features/auth/GuardianNote'
 import { failureText } from '../shared/api/failureText'
 import { Button } from '../shared/ui/Button'
 import { TextField } from '../shared/ui/TextField'
 import styles from './AuthPages.module.css'
-
-const PASSWORD_MIN = 8
 
 export function SignupPage() {
   const [email, setEmail] = useState('')
@@ -58,7 +56,7 @@ export function SignupPage() {
           <TextField label="이메일" type="email" autoComplete="email" inputMode="email" required
             hint="이 주소로 확인 메일을 보내요."
             value={email} onChange={(e) => setEmail(e.target.value)} />
-          <TextField label="비밀번호" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={64}
+          <TextField label="비밀번호" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX}
             hint={`${PASSWORD_MIN}자 이상. 다른 곳에서 쓰지 않는 비밀번호를 권해요.`} error={passwordError}
             value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => setTouched(true)} />
           <div>

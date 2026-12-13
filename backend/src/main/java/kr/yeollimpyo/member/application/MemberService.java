@@ -1,8 +1,10 @@
 package kr.yeollimpyo.member.application;
 
+import java.time.Duration;
 import java.util.List;
 import kr.yeollimpyo.common.error.ApiException;
 import kr.yeollimpyo.common.error.BadRequestException;
+import kr.yeollimpyo.common.ratelimit.RateLimiter;
 import kr.yeollimpyo.contest.domain.SchoolLevel;
 import kr.yeollimpyo.member.infra.MemberRepository;
 import kr.yeollimpyo.member.infra.MemberRepository.MemberRow;
@@ -28,9 +30,11 @@ public class MemberService {
     private final RegionDirectory regions;
     private final RefreshTokenStore refreshTokens;
     private final PasswordEncoder passwords;
+    private final RateLimiter rateLimiter;
 
     public MemberService(MemberRepository members, RegionDirectory regions, RefreshTokenStore refreshTokens,
-                         PasswordEncoder passwords) {
+                         PasswordEncoder passwords, RateLimiter rateLimiter) {
+        this.rateLimiter = rateLimiter;
         this.members = members;
         this.regions = regions;
         this.refreshTokens = refreshTokens;
@@ -72,6 +76,8 @@ public class MemberService {
     @Transactional
     public void withdraw(long memberId, String password) {
         MemberRow member = require(memberId);
+        // 훔친 액세스 토큰으로 비밀번호를 맞혀 보는 것을 막는다
+        rateLimiter.check("withdraw", String.valueOf(memberId), 5, Duration.ofMinutes(10));
         if (!passwords.matches(password, member.passwordHash())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "PASSWORD_MISMATCH", "비밀번호가 맞지 않아요.");
         }

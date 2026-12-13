@@ -113,7 +113,7 @@ function MyCalendar() {
                         {item.time && ` ${formatTime(item.time)}`}
                       </span>
                       <span className={styles.eventTitle}>{item.title}</span>
-                      <span className={styles.kind} data-kind={item.kind === 'APPLY_END' ? 'deadline' : item.type === 'FESTIVAL' ? 'festival' : 'schedule'}>
+                      <span className={styles.kind} data-kind={kindTone(item)}>
                         {item.label}
                       </span>
                     </Link>
@@ -126,4 +126,11 @@ function MyCalendar() {
       )}
     </div>
   )
+}
+
+/** 일정 표시 색: 접수 마감, 축제, 그 밖의 공모전 일정 */
+function kindTone(item: Item): 'deadline' | 'festival' | 'schedule' {
+  if (item.kind === 'APPLY_END') return 'deadline'
+  if (item.type === 'FESTIVAL') return 'festival'
+  return 'schedule'
 }

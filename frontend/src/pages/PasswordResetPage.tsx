@@ -1,13 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { authApi } from '../entities/member/api'
+import { authApi, PASSWORD_MAX, PASSWORD_MIN } from '../entities/member/api'
 import { failureText } from '../shared/api/failureText'
 import { Button } from '../shared/ui/Button'
 import { TextField } from '../shared/ui/TextField'
 import styles from './AuthPages.module.css'
-
-const PASSWORD_MIN = 8
 
 /** 재설정 메일 받기. 가입 여부는 알려 주지 않는다(서버도 같은 응답을 준다). */
 export function PasswordResetPage() {
@@ -73,7 +71,7 @@ export function PasswordResetConfirmPage() {
           </>
         ) : (
           <form className={styles.form} onSubmit={submit} noValidate>
-            <TextField label="새 비밀번호" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={64}
+            <TextField label="새 비밀번호" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX}
               hint={`${PASSWORD_MIN}자 이상`} error={touched && tooShort ? `비밀번호는 ${PASSWORD_MIN}자 이상으로 정해 주세요.` : null}
               value={password} onChange={(e) => setPassword(e.target.value)} />
             {confirm.isError && (

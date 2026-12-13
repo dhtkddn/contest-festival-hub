@@ -33,6 +33,8 @@ function dropSessionHint() {
   if (typeof document !== 'undefined') document.cookie = `${HINT_COOKIE}=; Max-Age=0; Path=/; SameSite=Strict`
 }
 
+const GUEST: State = { status: 'guest', accessToken: null, expiresAt: 0 }
+
 let state: State = { status: 'loading', accessToken: null, expiresAt: 0 }
 const listeners = new Set<() => void>()
 let refreshing: Promise<boolean> | null = null
@@ -67,10 +69,10 @@ export function refreshSession(): Promise<boolean> {
       if (res.ok && accept((await res.json()) as TokenResponse)) return true
       if (res.status === 401) dropSessionHint() // 끝난 세션이면 다음부터는 묻지 않는다
       // 401: 로그인한 적이 없거나 끝났다. 그 밖의 오류(서버·연결)여도 지금은 비회원 화면을 보여 준다
-      set({ status: 'guest', accessToken: null, expiresAt: 0 })
+      set(GUEST)
       return false
     } catch {
-      set({ status: 'guest', accessToken: null, expiresAt: 0 })
+      set(GUEST)
       return false
     } finally {
       refreshing = null
@@ -86,14 +88,14 @@ export function startSession(body: TokenResponse) {
 
 export function endSession() {
   dropSessionHint()
-  set({ status: 'guest', accessToken: null, expiresAt: 0 })
+  set(GUEST)
 }
 
 /** 앱을 열 때 한 번 부른다. 로그인한 적이 없는 기기면 서버에 묻지 않고 바로 비회원으로 둔다. */
 export function restoreSession(): Promise<boolean> {
   if (state.status !== 'loading') return Promise.resolve(state.status === 'member')
   if (!hasSessionHint()) {
-    set({ status: 'guest', accessToken: null, expiresAt: 0 })
+    set(GUEST)
     return Promise.resolve(false)
   }
   return refreshSession()

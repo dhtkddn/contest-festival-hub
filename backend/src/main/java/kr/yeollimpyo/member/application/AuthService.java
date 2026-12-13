@@ -1,10 +1,8 @@
 package kr.yeollimpyo.member.application;
 
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
-import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
 import kr.yeollimpyo.common.error.ApiException;
@@ -42,7 +40,6 @@ public class AuthService {
     private final AuthMails mails;
     private final TransactionTemplate tx;
     private final Clock clock;
-    private final SecureRandom random = new SecureRandom();
     /** 없는 계정으로 로그인해도 해시 비교 시간을 똑같이 쓰기 위한 값 */
     private final String dummyHash;
 
@@ -71,13 +68,15 @@ public class AuthService {
             throw new BadRequestException("이용약관과 개인정보 처리방침에 동의해 주세요.");
         }
         String email = normalize(rawEmail);
+        // 가입 여부와 관계없이 센다(응답으로 가입 여부가 드러나지 않는다). 한 주소로 메일을 계속 보내게 하는 것을 막는다
+        rateLimiter.check("signup-email", email, 3, Duration.ofHours(1));
         String hash = passwords.encode(password); // 이미 가입된 주소여도 같은 시간을 쓴다
         Optional<MemberRow> existing = members.findByEmail(email);
         if (existing.isPresent()) {
             notifyExisting(existing.get());
             return;
         }
-        String token = newToken();
+        String token = RandomTokens.next();
         try {
             tx.executeWithoutResult(status -> {
                 LocalDateTime now = LocalDateTime.now(clock);
@@ -107,14 +106,7 @@ public class AuthService {
     }
 
     private void sendVerification(MemberRow member) {
-        String token = newToken();
-        tx.executeWithoutResult(status -> {
-            LocalDateTime now = LocalDateTime.now(clock);
-            members.invalidateTokens(member.id(), TokenPurpose.EMAIL_VERIFY, now);
-            members.insertToken(member.id(), TokenPurpose.EMAIL_VERIFY, RateLimiter.sha256(token),
-                    now.plus(VERIFY_TTL), now);
-        });
-        mails.verification(member.email(), token);
+        mails.verification(member.email(), replaceToken(member.id(), TokenPurpose.EMAIL_VERIFY, VERIFY_TTL));
     }
 
     public void verifyEmail(String token) {
@@ -129,6 +121,8 @@ public class AuthService {
     public Session login(String rawEmail, String password, String ip) {
         String email = normalize(rawEmail);
         rateLimiter.check("login", ip + "|" + email, 10, Duration.ofMinutes(10));
+        // 주소를 바꿔 가며 한 계정을 두드리는 것도 막는다
+        rateLimiter.check("login-email", email, 20, Duration.ofMinutes(10));
         Optional<MemberRow> found = members.findByEmail(email);
         boolean matches = passwords.matches(password, found.map(MemberRow::passwordHash).orElse(dummyHash));
         if (found.isEmpty() || !matches) {
@@ -166,16 +160,8 @@ public class AuthService {
         String email = normalize(rawEmail);
         rateLimiter.check("reset-ip", ip, 10, Duration.ofHours(1));
         rateLimiter.check("reset-email", email, 3, Duration.ofHours(1));
-        members.findByEmail(email).ifPresent(member -> {
-            String token = newToken();
-            tx.executeWithoutResult(status -> {
-                LocalDateTime now = LocalDateTime.now(clock);
-                members.invalidateTokens(member.id(), TokenPurpose.PASSWORD_RESET, now);
-                members.insertToken(member.id(), TokenPurpose.PASSWORD_RESET, RateLimiter.sha256(token),
-                        now.plus(RESET_TTL), now);
-            });
-            mails.passwordReset(member.email(), token);
-        });
+        members.findByEmail(email).ifPresent(member ->
+                mails.passwordReset(member.email(), replaceToken(member.id(), TokenPurpose.PASSWORD_RESET, RESET_TTL)));
     }
 
     public void confirmPasswordReset(String token, String newPassword) {
@@ -194,15 +180,20 @@ public class AuthService {
 
     // ---- 공통 ----
 
+    /** 같은 용도의 안 쓴 토큰을 못 쓰게 하고 새 토큰을 저장한다. 메일에 넣을 원문을 돌려준다. */
+    private String replaceToken(long memberId, TokenPurpose purpose, Duration ttl) {
+        String token = RandomTokens.next();
+        tx.executeWithoutResult(status -> {
+            LocalDateTime now = LocalDateTime.now(clock);
+            members.invalidateTokens(memberId, purpose, now);
+            members.insertToken(memberId, purpose, RateLimiter.sha256(token), now.plus(ttl), now);
+        });
+        return token;
+    }
+
     private static ApiException invalidToken() {
         return new ApiException(HttpStatus.BAD_REQUEST, "TOKEN_INVALID",
                 "주소가 만료되었거나 이미 사용되었어요. 메일을 다시 받아 주세요.");
-    }
-
-    private String newToken() {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     static String normalize(String email) {
