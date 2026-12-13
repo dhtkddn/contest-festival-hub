@@ -6,7 +6,14 @@ import { FestivalListPage } from '../pages/FestivalListPage'
 import { FestivalsNearbyPage } from '../pages/FestivalsNearbyPage'
 import { FestivalsPage } from '../pages/FestivalsPage'
 import { HomePage } from '../pages/HomePage'
+import { PrivacyPage, TermsPage } from '../pages/LegalPage'
+import { LoginPage } from '../pages/LoginPage'
 import { MePage } from '../pages/MePage'
+import { MyBookmarksPage } from '../pages/MyBookmarksPage'
+import { MyCalendarPage } from '../pages/MyCalendarPage'
+import { PasswordResetConfirmPage, PasswordResetPage } from '../pages/PasswordResetPage'
+import { SignupPage } from '../pages/SignupPage'
+import { VerifyEmailPage } from '../pages/VerifyEmailPage'
 import { PastContestsPage } from '../pages/PastContestsPage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { Layout } from './Layout'
@@ -25,6 +32,15 @@ export const routes: RouteObject[] = [
       { path: 'festivals/nearby', Component: FestivalsNearbyPage },
       { path: 'festivals/:id', Component: FestivalDetailPage },
       { path: 'me', Component: MePage },
+      { path: 'me/bookmarks', Component: MyBookmarksPage },
+      { path: 'me/calendar', Component: MyCalendarPage },
+      { path: 'login', Component: LoginPage },
+      { path: 'signup', Component: SignupPage },
+      { path: 'verify-email', Component: VerifyEmailPage },
+      { path: 'password-reset', Component: PasswordResetPage },
+      { path: 'password-reset/confirm', Component: PasswordResetConfirmPage },
+      { path: 'terms', Component: TermsPage },
+      { path: 'privacy', Component: PrivacyPage },
       { path: '*', Component: NotFoundPage },
     ],
   },

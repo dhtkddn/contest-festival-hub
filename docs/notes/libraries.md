@@ -62,6 +62,15 @@
 - `mapshaper -each '식' -dissolve2 필드 copy-fields=… -simplify 5% keep-shapes -clean -o format=topojson`: 속성 계산 → 합치기 → 단순화. 명령은 `data/geo/README.md`.
 - `topojson-client`의 `merge(topology, geometries)`로 시군구를 시도 하나로 합친다(공유 경계가 사라짐). `import.meta.glob('./sigungu/*.json', { import: 'default' })`는 파일마다 따로 받는 묶음을 만든다.
 
+## Spring Security 7 (5단계, 인증)
+
+- 리소스 서버 JWT: `NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build()`, 발급은 `NimbusJwtEncoder.withSecretKey(key).build()` + `JwsHeader.with(MacAlgorithm.HS256)`. (Context7 `/websites/spring_io_spring-security_reference` 7.0, 2026-12-13)
+- Boot 4 스타터 이름: `spring-boot-starter-security-oauth2-resource-server`, 테스트는 `spring-boot-starter-security-test`.
+- `Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8()`은 Bouncy Castle(`bcprov-jdk18on`)이 있어야 한다.
+- 필터 단계의 401·403은 `@RestControllerAdvice`를 거치지 않는다. `authenticationEntryPoint`에서 직접 problem+json을 쓴다.
+- `@WebMvcTest`는 기본 보안 설정이 걸려 401이 난다. 응답 내용만 보는 테스트는 `@AutoConfigureMockMvc(addFilters = false)`.
+- 메일 스타터를 넣으면 메일 서버 상태가 `/actuator/health`에 들어간다. `management.health.mail.enabled=false`로 뺐다.
+
 ## 이 작업 환경에서 알게 된 것
 
 - ghcr.io 이미지의 실제 파일 서버(pkg-containers.githubusercontent.com)는 이 클라우드 세션에서 막혀 있다. Docker Hub 이미지를 쓴다.

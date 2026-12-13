@@ -5,6 +5,14 @@ app:
   clock:
     # 로컬 화면 확인용. 예: 2026-12-13T09:00:00+09:00 (local에서만 허용)
     fixed-instant: ${APP_CLOCK_FIXED_INSTANT:}
+  # 메일 안의 링크가 가리키는 웹 주소
+  web-base-url: ${APP_WEB_BASE_URL:http://localhost:5173}
+  auth:
+    # 액세스 토큰 서명 키(32바이트 이상). local이 아니면 반드시 있어야 한다(ADR-0020)
+    jwt-secret: ${AUTH_JWT_SECRET:}
+    cookie-secure: ${AUTH_COOKIE_SECURE:true}
+  mail:
+    from: ${MAIL_FROM:no-reply@localhost}
 
 spring:
   application:
@@ -17,6 +25,16 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
@@ -35,6 +53,9 @@ server:
     include-message: never
 
 management:
+  health:
+    mail:
+      enabled: false # 메일 서버가 잠깐 안 돼도 서비스 전체를 비정상으로 보지 않는다
   endpoints:
     web:
       exposure:

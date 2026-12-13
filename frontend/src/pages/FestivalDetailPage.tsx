@@ -8,6 +8,7 @@ import { festivalQueries } from '../entities/festival/queries'
 import type { Schemas } from '../shared/api/client'
 import { ApiError } from '../shared/api/client'
 import { useCurrentYear } from '../shared/lib/useCurrentYear'
+import { BookmarkButton } from '../features/bookmark/BookmarkButton'
 import { ExternalButton } from '../shared/ui/Button'
 import { Skeleton } from '../shared/ui/Skeleton'
 import { ErrorState, StateMessage } from '../shared/ui/StateMessage'
@@ -72,6 +73,7 @@ function DetailView({ f }: { f: Detail }) {
         </p>
         <h1 className={styles.title}>{f.name}</h1>
         <p className={styles.host}>{formatRegion(f.sidoName, f.sigunguName)}</p>
+        <div className={styles.bookmark}><BookmarkButton type="festivals" id={f.id} /></div>
       </header>
 
       <section className={styles.section} aria-labelledby="period">

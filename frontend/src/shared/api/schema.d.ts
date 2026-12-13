@@ -4,6 +4,212 @@
  */
 
 export interface paths {
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 내 정보 */
+        get: operations["me"];
+        /**
+         * 내 정보 고치기
+         * @description 보낸 값으로 전부 바꾼다. 비우려면 null이나 빈 목록을 보낸다.
+         */
+        put: operations["update"];
+        post?: never;
+        /**
+         * 탈퇴
+         * @description 비밀번호를 다시 확인하고 개인 정보를 바로 지운다.
+         */
+        delete: operations["withdraw"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookmarks/{type}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 찜하기
+         * @description 이미 찜했어도 성공한다.
+         */
+        put: operations["add"];
+        post?: never;
+        /**
+         * 찜 풀기
+         * @description 찜하지 않았어도 성공한다.
+         */
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 가입
+         * @description 인증 메일을 보낸다. 이미 가입된 주소여도 같은 응답을 준다.
+         */
+        post: operations["signup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 토큰 재발급
+         * @description 쿠키의 리프레시 토큰을 새것으로 바꾼다. 이미 쓴 토큰이면 모든 기기에서 로그아웃된다.
+         */
+        post: operations["refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-resets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 비밀번호 재설정 메일 받기
+         * @description 가입 여부와 관계없이 같은 응답을 준다.
+         */
+        post: operations["requestPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/password-resets/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 새 비밀번호 정하기
+         * @description 성공하면 모든 기기에서 로그아웃된다.
+         */
+        post: operations["confirmPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 로그아웃 */
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 로그인
+         * @description 액세스 토큰은 본문으로, 리프레시 토큰은 HttpOnly 쿠키로 준다.
+         */
+        post: operations["login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 이메일 인증
+         * @description 메일로 받은 토큰을 확인한다.
+         */
+        post: operations["verifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/email-verifications/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 인증 메일 다시 받기
+         * @description 가입 여부와 관계없이 같은 응답을 준다.
+         */
+        post: operations["resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/regions": {
         parameters: {
             query?: never;
@@ -32,6 +238,86 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 내 달력
+         * @description 찜한 공모전의 접수 마감과 일정, 찜한 축제 기간 중 그 달에 걸친 것.
+         */
+        get: operations["calendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookmarks/ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 찜한 번호 전부
+         * @description 목록·상세 화면에서 찜 표시를 켜는 데 쓴다.
+         */
+        get: operations["ids"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookmarks/festivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 찜한 축제
+         * @description 최근에 찜한 순. 끝난 것도 나온다.
+         */
+        get: operations["festivals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/bookmarks/contests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 찜한 공모전
+         * @description 최근에 찜한 순. 마감된 것도 나온다.
+         */
+        get: operations["contests"];
         put?: never;
         post?: never;
         delete?: never;
@@ -191,7 +477,7 @@ export interface paths {
          * 공고 달력
          * @description 그 달에 마감하는 공모전 전부(마감된 것 포함). 필터는 목록과 같다.
          */
-        get: operations["calendar"];
+        get: operations["calendar_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -221,6 +507,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ProfileRequest: {
+            nickname: string | null;
+            /** @enum {string|null} */
+            schoolLevel: "ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL" | null;
+            interestCategoryIds: number[];
+            interestRegionCodes: string[];
+        };
+        Me: {
+            /** Format: int64 */
+            id: number;
+            email: string;
+            nickname: string | null;
+            /** @enum {string|null} */
+            schoolLevel: "ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL" | null;
+            interestCategoryIds: number[];
+            interestRegionCodes: string[];
+        };
+        SignupRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+            over14: boolean;
+            agreedToTerms: boolean;
+        };
+        TokenResponse: {
+            accessToken: string;
+            /** Format: int64 */
+            expiresInSeconds: number;
+        };
+        EmailRequest: {
+            /** Format: email */
+            email: string;
+        };
+        PasswordResetConfirmRequest: {
+            token: string;
+            newPassword: string;
+        };
+        LoginRequest: {
+            email: string;
+            password: string;
+        };
+        TokenRequest: {
+            token: string;
+        };
         Sido: {
             code: string;
             name: string;
@@ -236,11 +566,31 @@ export interface components {
             /** Format: date-time */
             serverTime: string;
         };
-        FestivalPage: {
-            items: components["schemas"]["FestivalSummary"][];
-            nextCursor: string | null;
+        CalendarRow: {
+            /** @enum {string} */
+            type: "CONTEST" | "FESTIVAL";
             /** Format: int64 */
-            totalCount: number;
+            id: number;
+            title: string;
+            kind: string;
+            label: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string | null;
+            /** Format: time-local */
+            time: string | null;
+        };
+        MyCalendar: {
+            month: string;
+            items: components["schemas"]["CalendarRow"][];
+        };
+        BookmarkIds: {
+            contestIds: number[];
+            festivalIds: number[];
+        };
+        FestivalBookmarks: {
+            items: components["schemas"]["FestivalSummary"][];
         };
         FestivalSummary: {
             /** Format: int64 */
@@ -260,6 +610,53 @@ export interface components {
             /** Format: int32 */
             daysUntilStart: number | null;
             isSample: boolean;
+        };
+        CategoryRef: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            parentName: string | null;
+        };
+        ContestBookmarks: {
+            items: components["schemas"]["ContestSummary"][];
+        };
+        ContestSummary: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            hostName: string;
+            /** @enum {string} */
+            status: "UPCOMING" | "OPEN" | "CLOSED";
+            /** Format: int32 */
+            dDay: number;
+            /** Format: date-time */
+            applyStart: string | null;
+            /** Format: date */
+            applyEndDate: string;
+            /** Format: time-local */
+            applyEndTime: string | null;
+            firstCome: boolean;
+            targets: ("ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL")[];
+            categories: components["schemas"]["CategoryRef"][];
+            participation: ("INDIVIDUAL" | "TEAM" | "ORGANIZATION")[];
+            hostTypes: ("GOV" | "PUBLIC" | "COMPANY" | "UNIVERSITY" | "NONPROFIT")[];
+            /** @enum {string|null} */
+            progressMode: "ONLINE" | "OFFLINE" | "HYBRID" | "SUBMISSION" | null;
+            regionRestrictionText: string | null;
+            /** Format: int32 */
+            ageMin: number | null;
+            /** Format: int32 */
+            ageMax: number | null;
+            affiliationText: string | null;
+            /** Format: int64 */
+            totalPrizeKrw: number | null;
+            isSample: boolean;
+        };
+        FestivalPage: {
+            items: components["schemas"]["FestivalSummary"][];
+            nextCursor: string | null;
+            /** Format: int64 */
+            totalCount: number;
         };
         FestivalDetail: {
             /** Format: int64 */
@@ -348,49 +745,11 @@ export interface components {
         NearbyFestivals: {
             items: components["schemas"]["NearbyFestival"][];
         };
-        CategoryRef: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            parentName: string | null;
-        };
         ContestPage: {
             items: components["schemas"]["ContestSummary"][];
             nextCursor: string | null;
             /** Format: int64 */
             totalCount: number;
-        };
-        ContestSummary: {
-            /** Format: int64 */
-            id: number;
-            title: string;
-            hostName: string;
-            /** @enum {string} */
-            status: "UPCOMING" | "OPEN" | "CLOSED";
-            /** Format: int32 */
-            dDay: number;
-            /** Format: date-time */
-            applyStart: string | null;
-            /** Format: date */
-            applyEndDate: string;
-            /** Format: time-local */
-            applyEndTime: string | null;
-            firstCome: boolean;
-            targets: ("ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL")[];
-            categories: components["schemas"]["CategoryRef"][];
-            participation: ("INDIVIDUAL" | "TEAM" | "ORGANIZATION")[];
-            hostTypes: ("GOV" | "PUBLIC" | "COMPANY" | "UNIVERSITY" | "NONPROFIT")[];
-            /** @enum {string|null} */
-            progressMode: "ONLINE" | "OFFLINE" | "HYBRID" | "SUBMISSION" | null;
-            regionRestrictionText: string | null;
-            /** Format: int32 */
-            ageMin: number | null;
-            /** Format: int32 */
-            ageMax: number | null;
-            affiliationText: string | null;
-            /** Format: int64 */
-            totalPrizeKrw: number | null;
-            isSample: boolean;
         };
         ContestDetail: {
             /** Format: int64 */
@@ -477,6 +836,9 @@ export interface components {
             name: string;
             children: components["schemas"]["CategoryNode"][];
         };
+        WithdrawRequest: {
+            password: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -486,6 +848,292 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description contests 또는 festivals */
+                type: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description contests 또는 festivals */
+                type: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    signup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                refresh_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    requestPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmPasswordReset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                refresh_token?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TokenResponse"];
+                };
+            };
+        };
+    };
+    verifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     regions: {
         parameters: {
             query?: never;
@@ -522,6 +1170,89 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PingResponse"];
+                };
+            };
+        };
+    };
+    calendar: {
+        parameters: {
+            query: {
+                /** @description 2027-01 꼴 */
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MyCalendar"];
+                };
+            };
+        };
+    };
+    ids: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookmarkIds"];
+                };
+            };
+        };
+    };
+    festivals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FestivalBookmarks"];
+                };
+            };
+        };
+    };
+    contests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContestBookmarks"];
                 };
             };
         };
@@ -712,7 +1443,7 @@ export interface operations {
             };
         };
     };
-    calendar: {
+    calendar_1: {
         parameters: {
             query: {
                 /** @description 2027-01 꼴 */

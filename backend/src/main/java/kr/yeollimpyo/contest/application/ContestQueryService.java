@@ -74,6 +74,18 @@ public class ContestQueryService {
         return new ContestCalendar(month.toString(), summaries(rows, now));
     }
 
+    /** 주어진 순서대로 요약을 만든다. 숨겼거나 없는 번호는 빠진다(찜 목록용, 마감된 것도 포함). */
+    public List<ContestSummary> summariesByIds(List<Long> ids) {
+        Map<Long, Contest> byId = new LinkedHashMap<>();
+        repository.findVisibleByIds(ids).forEach(c -> byId.put(c.getId(), c));
+        List<Contest> ordered = ids.stream().map(byId::get).filter(c -> c != null).toList();
+        return summaries(ordered, clock.instant());
+    }
+
+    public boolean existsVisible(long id) {
+        return repository.findVisible(id).isPresent();
+    }
+
     public ContestDetail detail(long id) {
         Contest c = repository.findVisible(id).orElseThrow(() -> new NotFoundException("공모전을 찾을 수 없습니다."));
         List<Long> ids = List.of(id);

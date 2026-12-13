@@ -37,20 +37,21 @@
 | POST | `/auth/logout` | 회원 | |
 | POST | `/auth/password-resets` | 공개 | 재설정 메일. 가입 여부와 관계없이 같은 응답 |
 | POST | `/auth/password-resets/confirm` | 공개 | 새 비밀번호 |
-| GET, PATCH | `/me` | 회원 | 닉네임, 학교급, 관심 분야·지역 |
+| GET, PUT | `/me` | 회원 | 닉네임, 학교급, 관심 분야·지역(시도). PUT은 전체 교체(ADR-0020) |
 | DELETE | `/me` | 회원 | 탈퇴(비밀번호 재확인) |
-| GET, PUT | `/me/notification-settings` | 회원 | |
-| POST, DELETE | `/me/device-tokens` | 회원 | 푸시 토큰 등록·해제 |
+| GET, PUT | `/me/notification-settings` | 회원 | 6단계 |
+| POST, DELETE | `/me/device-tokens` | 회원 | 푸시 토큰 등록·해제. 6단계 |
 | POST | `/notifications/unsubscribe` | 서명 토큰 | 메일 수신 거부 |
 
 ## 찜과 달력
 
 | 메서드 | 주소 | 권한 | 설명 |
 |---|---|---|---|
-| GET | `/me/bookmarks?type=contest\|festival` | 본인 | |
-| PUT | `/me/bookmarks/{type}/{id}` | 본인 | 찜(멱등) |
+| GET | `/me/bookmarks/ids` | 본인 | 찜한 번호 전부(찜 표시용) |
+| GET | `/me/bookmarks/contests`, `/me/bookmarks/festivals` | 본인 | 최근에 찜한 순. 마감·종료된 것 포함, 숨긴 것 제외 |
+| PUT | `/me/bookmarks/{type}/{id}` | 본인 | 찜(멱등). type은 `contests`, `festivals`. 300개까지 |
 | DELETE | `/me/bookmarks/{type}/{id}` | 본인 | |
-| GET | `/me/calendar?month=2027-01` | 본인 | 찜한 공모전 일정 + 축제 |
+| GET | `/me/calendar?month=2027-01` | 본인 | 찜한 공모전의 접수 마감·일정 + 축제 중 그 달에 걸친 것. 날짜 모름은 제외 |
 | GET | `/me/calendar.ics` | 서명 토큰 | R3 후보 |
 
 ## 참여 (R2)

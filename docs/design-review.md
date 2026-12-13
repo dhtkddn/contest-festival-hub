@@ -11,6 +11,9 @@
 | 축제 지도 시도 확대 | 서울 `festivals-sido-360.png`, 경기(넘어가는 중·끝) `festivals-zooming-360.png`·`festivals-zoomed-360.png`, 경북 `festivals-gyeongbuk-360.png`, 시군구 고름 `festivals-sigungu-360.png` | 같은 이름의 `-1280.png` |
 | 축제 목록·상세·내 주변 | `festival-list-360.png`, `festival-detail-360.png`, `festivals-nearby-360.png` | 같은 이름의 `-1280.png` |
 | 공고 달력·지난 공모전·소분류 | `contests-calendar-360.png`, `contests-past-360.png` | `contests-calendar-1280.png`, `contests-past-1280.png`, `contests-subcategory-1280.png` |
+| 회원(5단계) | 가입 `member-signup-360.png`·보낸 뒤 `member-signup-sent-360.png`, 인증 전 로그인 `member-login-not-verified-360.png`, 인증 완료 `member-verified-360.png`, 비회원 내 정보 `member-guest-360.png`, 내 정보 `member-me-360.png`, 찜 `member-contest-bookmarked-360.png`, 찜 목록 `member-bookmarks-360.png`, 내 달력 `member-calendar-360.png`, 재설정 `member-reset-sent-360.png` | `member-login-1280.png`, `member-signup-1280.png`, `member-me-1280.png`, `member-bookmarks-1280.png`, `member-calendar-1280.png`, `member-withdraw-1280.png` |
+
+회원 화면은 `frontend/scripts/member-flow.mjs`가 실제 흐름(가입 → Mailpit 메일 → 인증 → 찜 → 재설정 → 탈퇴)을 돌리며 찍는다.
 
 ## 9.2 금지 목록
 
@@ -37,7 +40,7 @@
 | 필터: 모바일 시트, PC 왼쪽, 칩, 건수 | 통과 | 시트 아래 "N건 보기", 칩 하나씩 지우기, 필터 상태는 주소에 저장 |
 | 하단 탭 4개, 44px | 통과 | 버튼·칩·입력 최소 44px. 적용 칩은 보이는 크기 36px + 위아래 여백으로 44px |
 | 해요체, 동작을 말하는 버튼 | 통과 | "신청하러 가기", "더 보기", "다시 불러오기", "전국 보기" |
-| 상태 화면 | 부분 | 불러오는 중(뼈대), 결과 없음, 오류, 끊김, 404 있음. 로그인 필요 화면은 로그인 기능(5단계)과 함께 |
+| 상태 화면 | 통과 | 불러오는 중(뼈대), 결과 없음, 오류, 끊김, 404, 로그인 필요(5단계) |
 | 명도 대비 4.5:1 | 통과 | 본문 15.0, 보조 글 6.0, 주 색상 5.2, 마감 5.6, 접수 예정 5.2 (계산값, ADR-0017 개정) |
 | 키보드, 낭독기 이름표 | 통과 | 본문 건너뛰기, 초점 테두리, 시트 Esc·초점 돌려주기, 지도 조각 Tab·Enter·Esc, 각 조각 "서울 축제 7개" |
 | 글자 크기 확대 | 확인 필요 | rem 단위 사용. 200% 확대 화면은 아직 찍지 않음 |
@@ -74,3 +77,6 @@
 8. 4단계 지도: 확대했을 때 뒤에 남은 전국 지도가 너무 진함 → 투명도 0.07.
 9. 4단계 지도: 경북에서 울릉군 상자가 본토와 겹침 → 상자가 있을 때 위쪽 자리를 더 둠.
 10. 시군구를 골랐는데 제목이 시도 전체처럼 읽힘 → 제목을 "서울 강남구 축제"처럼 고른 곳 이름으로.
+11. 5단계 내 달력: 한 달 넘게 이어지는 축제 하나가 모든 날짜에 "1건"을 찍음 → 숫자는 시작하는 날(이어져 온 것은 1일)에만, 나머지 날은 옅은 줄로.
+12. 5단계: 비회원이 화면을 열 때마다 재발급 요청이 401로 한 번씩 나감 → 로그인한 적 있는 기기에서만 묻도록 표시 쿠키를 둠.
+13. 5단계 내 정보: 저장하면 입력 칸이 다시 만들어지며 "저장했어요"가 사라짐 → 다시 만들지 않고 값만 맞춤.

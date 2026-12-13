@@ -14,6 +14,8 @@
 - 백엔드 단위 테스트: `cd backend && ./gradlew test` / 통합(Docker 필요): `./gradlew integrationTest` / 전체: `./gradlew build`
 - API 명세 다시 쓰기: `./gradlew integrationTest --tests '*OpenApiSpecIT' -DupdateOpenApi=true` → 웹 `npm run gen:api`
 - 백엔드 실행: `cd backend && DB_PASSWORD=... APP_ENVIRONMENT=local API_DOCS_ENABLED=true ./gradlew bootRun` (8080, 명세 `/swagger-ui/index.html`). 기준 시각 고정: `APP_CLOCK_FIXED_INSTANT=2026-12-13T09:00:00+09:00`
+- 로그인까지 로컬에서 쓰려면 백엔드 실행에 `AUTH_COOKIE_SECURE=false`를 더한다(http라서). 메일은 Mailpit(http://localhost:8025)에 쌓인다. `AUTH_JWT_SECRET`은 local이 아니면 필수(32바이트 이상)
+- 회원 흐름 실제 확인(가입 → 메일 → 인증 → 찜 → 재설정 → 탈퇴): `cd frontend && node scripts/member-flow.mjs`
 - 초기 데이터: `./gradlew bootRun --args='--app.command=import-initial --spring.main.web-application-type=none'`
 - 견본 공모전 200건 + 견본 축제 150건(local·staging만): `--app.command=generate-samples` (위와 같은 방식)
 - 공공데이터 축제(전국문화축제표준데이터 CSV): `--app.command=import-festivals --app.import.file=<경로>` (위와 같은 방식)
