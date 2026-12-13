@@ -62,3 +62,17 @@
   font-size: var(--text-xs);
   color: var(--gray-600);
 }
+
+/* 고른 대분류 아래에 펼치는 소분류 */
+.sub {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--gray-50);
+}
+
+.subTitle {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--gray-600);
+}
