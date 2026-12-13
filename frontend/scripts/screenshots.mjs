@@ -33,6 +33,11 @@ for (const vp of viewports) {
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: `${OUT}/${p.name}-${vp.tag}.png` })
   }
+  // 지도에서 시도 하나를 고른 상태
+  await page.goto(BASE + '/festivals', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: /^서울 축제/ }).click()
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `${OUT}/festivals-selected-${vp.tag}.png` })
   // 모바일 필터 시트
   if (vp.tag === '360') {
     await page.goto(BASE + '/contests?level=HIGH', { waitUntil: 'networkidle' })
