@@ -3,10 +3,10 @@ package kr.yeollimpyo.contest.api;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import kr.yeollimpyo.common.error.BadRequestException;
 import kr.yeollimpyo.contest.application.ContestCursor;
 import kr.yeollimpyo.contest.application.ContestQueryService;
@@ -80,7 +80,7 @@ public class ContestController {
         if (values == null || values.isEmpty()) return Set.of();
         Set<ContestStatus> out = EnumSet.noneOf(ContestStatus.class);
         for (String v : values) {
-            out.add(Arrays.stream(new ContestStatus[] {ContestStatus.OPEN, ContestStatus.UPCOMING})
+            out.add(Stream.of(ContestStatus.OPEN, ContestStatus.UPCOMING)
                     .filter(s -> s.name().equalsIgnoreCase(v))
                     .findFirst()
                     .orElseThrow(() -> new BadRequestException("status는 open, upcoming 중에서 고릅니다.")));

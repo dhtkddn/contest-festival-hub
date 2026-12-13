@@ -71,7 +71,7 @@ export function ContestsPage() {
             title="조건에 맞는 공모전이 없어요"
             action={filterCount > 0 && <Button onClick={reset}>필터 모두 지우기</Button>}
           >
-            {filterCount > 0 ? '필터를 줄여 보세요.' : filters.q ? '다른 검색어로 찾아보세요.' : '새 공고가 올라오면 여기에 보여요.'}
+            {emptyHint(filterCount, filters.q)}
           </StateMessage>
         ) : (
           <>
@@ -103,6 +103,13 @@ export function ContestsPage() {
       </Sheet>
     </div>
   )
+}
+
+/** 결과가 없을 때 다음에 할 일. 필터가 있으면 필터, 검색어만 있으면 검색어를 먼저 권한다. */
+function emptyHint(filterCount: number, q: string): string {
+  if (filterCount > 0) return '필터를 줄여 보세요.'
+  if (q) return '다른 검색어로 찾아보세요.'
+  return '새 공고가 올라오면 여기에 보여요.'
 }
 
 function SearchBox({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {

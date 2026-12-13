@@ -56,7 +56,7 @@
 
 ## 사용 못 한 도구
 
-- code-simplifier: 2단계는 새로 쓴 코드가 적고 리뷰(code-review)로 대신했다. 3단계 기능 구현 뒤에 돌린다.
+- (없음. code-simplifier는 3단계 코드에 돌려 7개 파일을 정리했다.)
 
 - ghcr.io 이미지: 이 작업 환경에서 내려받기가 막혀 Docker Hub 이미지를 썼다.
 

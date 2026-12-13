@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ContestRow, ContestRowSkeleton } from '../entities/contest/ContestRow'
 import { EMPTY_FILTERS, SCHOOL_LEVELS, toSearchParams } from '../entities/contest/filters'
@@ -7,10 +8,13 @@ import { contestQueries } from '../entities/contest/queries'
 import { useMyLevel } from '../entities/contest/useMyLevel'
 import { ToggleChip } from '../shared/ui/Chip'
 import { ErrorState, StateMessage } from '../shared/ui/StateMessage'
+import type { Schemas } from '../shared/api/client'
 import { useCurrentYear } from '../shared/lib/useCurrentYear'
 import styles from './HomePage.module.css'
 
 const SHOW = 5
+
+type Summary = Schemas['ContestSummary']
 
 export function HomePage() {
   const [level, setLevel] = useMyLevel()
@@ -37,37 +41,24 @@ export function HomePage() {
       </section>
 
       <div className={styles.columns}>
-        <section aria-labelledby="closing-title">
-          <div className={styles.sectionHead}>
-            <h2 id="closing-title" className={styles.h2}>이번 주 마감</h2>
-            <Link to={listLink()} className={styles.more}>전체 보기</Link>
-          </div>
-          {closing.isPending ? (
-            <ul aria-busy="true" aria-label="불러오는 중">{[0, 1, 2].map((i) => <ContestRowSkeleton key={i} />)}</ul>
-          ) : closing.isError ? (
-            <ErrorState error={closing.error} onRetry={() => closing.refetch()} />
-          ) : thisWeek.length === 0 ? (
-            <StateMessage title="이번 주 마감하는 공모전이 없어요" action={<Link to={listLink()} className={styles.more}>전체 목록 보기</Link>} />
-          ) : (
-            <ul className={styles.list}>{thisWeek.map((c) => <ContestRow key={c.id} contest={c} currentYear={year} />)}</ul>
-          )}
-        </section>
-
-        <section aria-labelledby="fresh-title">
-          <div className={styles.sectionHead}>
-            <h2 id="fresh-title" className={styles.h2}>새로 올라온 공모전</h2>
-            <Link to={listLink('latest')} className={styles.more}>전체 보기</Link>
-          </div>
-          {latest.isPending ? (
-            <ul aria-busy="true" aria-label="불러오는 중">{[0, 1, 2].map((i) => <ContestRowSkeleton key={i} />)}</ul>
-          ) : latest.isError ? (
-            <ErrorState error={latest.error} onRetry={() => latest.refetch()} />
-          ) : fresh.length === 0 ? (
-            <StateMessage title="아직 올라온 공모전이 없어요" />
-          ) : (
-            <ul className={styles.list}>{fresh.map((c) => <ContestRow key={c.id} contest={c} currentYear={year} />)}</ul>
-          )}
-        </section>
+        <ContestSection
+          id="closing-title"
+          title="이번 주 마감"
+          moreLink={listLink()}
+          query={closing}
+          items={thisWeek}
+          currentYear={year}
+          empty={<StateMessage title="이번 주 마감하는 공모전이 없어요" action={<Link to={listLink()} className={styles.more}>전체 목록 보기</Link>} />}
+        />
+        <ContestSection
+          id="fresh-title"
+          title="새로 올라온 공모전"
+          moreLink={listLink('latest')}
+          query={latest}
+          items={fresh}
+          currentYear={year}
+          empty={<StateMessage title="아직 올라온 공모전이 없어요" />}
+        />
       </div>
 
       <Link to="/festivals" className={styles.festival}>
@@ -75,5 +66,37 @@ export function HomePage() {
         <span className={styles.festivalBody}>지도에서 시도를 눌러 이번 주 열리는 축제를 볼 수 있어요.</span>
       </Link>
     </div>
+  )
+}
+
+/** 홈의 짧은 목록 한 칸. 불러오는 중·오류·빈 목록을 두 칸이 같은 모양으로 보여 준다. */
+function ContestSection({ id, title, moreLink, query, items, currentYear, empty }: {
+  id: string
+  title: string
+  moreLink: string
+  query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }
+  items: Summary[]
+  currentYear: number
+  empty: ReactNode
+}) {
+  let content: ReactNode
+  if (query.isPending) {
+    content = <ul aria-busy="true" aria-label="불러오는 중">{[0, 1, 2].map((i) => <ContestRowSkeleton key={i} />)}</ul>
+  } else if (query.isError) {
+    content = <ErrorState error={query.error} onRetry={() => query.refetch()} />
+  } else if (items.length === 0) {
+    content = empty
+  } else {
+    content = <ul className={styles.list}>{items.map((c) => <ContestRow key={c.id} contest={c} currentYear={currentYear} />)}</ul>
+  }
+
+  return (
+    <section aria-labelledby={id}>
+      <div className={styles.sectionHead}>
+        <h2 id={id} className={styles.h2}>{title}</h2>
+        <Link to={moreLink} className={styles.more}>전체 보기</Link>
+      </div>
+      {content}
+    </section>
   )
 }

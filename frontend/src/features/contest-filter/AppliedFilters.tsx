@@ -16,26 +16,26 @@ export function AppliedFilters({ filters, update, onReset }: {
   if (activeFilterCount(filters) === 0) return null
   const categoryName = (id: number) => categories.data?.find((c) => c.id === id)?.name ?? '분야'
 
+  const chips: { key: string; label: string; patch: Partial<ContestFilters> }[] = [
+    ...filters.level.map((v) => ({ key: `l${v}`, label: SCHOOL_LEVEL_LABEL[v], patch: { level: without(filters.level, v) } })),
+    ...filters.category.map((v) => ({ key: `c${v}`, label: categoryName(v), patch: { category: without(filters.category, v) } })),
+    ...filters.participation.map((v) => ({ key: `p${v}`, label: PARTICIPATION_LABEL[v], patch: { participation: without(filters.participation, v) } })),
+    ...filters.mode.map((v) => ({ key: `m${v}`, label: PROGRESS_MODE_LABEL[v], patch: { mode: without(filters.mode, v) } })),
+    ...filters.hostType.map((v) => ({ key: `h${v}`, label: HOST_TYPE_LABEL[v], patch: { hostType: without(filters.hostType, v) } })),
+  ]
+  if (filters.noRegionLimit) chips.push({ key: 'region', label: '지역 제한 없음', patch: { noRegionLimit: false } })
+  if (filters.age != null) chips.push({ key: 'age', label: `만 ${filters.age}세`, patch: { age: null } })
+
   return (
     <div className={styles.row} aria-label="적용한 필터">
-      {filters.level.map((v) => (
-        <RemovableChip key={`l${v}`} label={SCHOOL_LEVEL_LABEL[v]} onRemove={() => update({ level: filters.level.filter((x) => x !== v) })} />
+      {chips.map((chip) => (
+        <RemovableChip key={chip.key} label={chip.label} onRemove={() => update(chip.patch)} />
       ))}
-      {filters.category.map((v) => (
-        <RemovableChip key={`c${v}`} label={categoryName(v)} onRemove={() => update({ category: filters.category.filter((x) => x !== v) })} />
-      ))}
-      {filters.participation.map((v) => (
-        <RemovableChip key={`p${v}`} label={PARTICIPATION_LABEL[v]} onRemove={() => update({ participation: filters.participation.filter((x) => x !== v) })} />
-      ))}
-      {filters.mode.map((v) => (
-        <RemovableChip key={`m${v}`} label={PROGRESS_MODE_LABEL[v]} onRemove={() => update({ mode: filters.mode.filter((x) => x !== v) })} />
-      ))}
-      {filters.hostType.map((v) => (
-        <RemovableChip key={`h${v}`} label={HOST_TYPE_LABEL[v]} onRemove={() => update({ hostType: filters.hostType.filter((x) => x !== v) })} />
-      ))}
-      {filters.noRegionLimit && <RemovableChip label="지역 제한 없음" onRemove={() => update({ noRegionLimit: false })} />}
-      {filters.age != null && <RemovableChip label={`만 ${filters.age}세`} onRemove={() => update({ age: null })} />}
       <Button variant="text" onClick={onReset}>모두 지우기</Button>
     </div>
   )
+}
+
+function without<T>(values: T[], value: T): T[] {
+  return values.filter((x) => x !== value)
 }

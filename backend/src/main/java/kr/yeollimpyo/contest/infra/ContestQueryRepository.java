@@ -12,10 +12,12 @@ import static kr.yeollimpyo.contest.domain.QContestTarget.contestTarget;
 
 import com.querydsl.core.BooleanBuilder;
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.EntityPath;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.Predicate;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.core.types.dsl.TimeExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
@@ -123,27 +125,20 @@ public class ContestQueryRepository {
         BooleanBuilder where = new BooleanBuilder(contest.hiddenAt.isNull());
         where.and(statusIn(s, now));
         if (!s.levels().isEmpty()) {
-            where.and(JPAExpressions.selectOne().from(contestTarget)
-                    .where(contestTarget.contestId.eq(contest.id), contestTarget.schoolLevel.in(s.levels()))
-                    .exists());
+            where.and(hasRow(contestTarget, contestTarget.contestId, contestTarget.schoolLevel.in(s.levels())));
         }
         if (!s.categoryIds().isEmpty()) {
             QCategory c = new QCategory("filterCategory");
-            where.and(JPAExpressions.selectOne().from(contestCategory)
-                    .where(contestCategory.contestId.eq(contest.id),
-                            contestCategory.categoryId.in(JPAExpressions.select(c.id).from(c)
-                                    .where(c.id.in(s.categoryIds()).or(c.parentId.in(s.categoryIds())))))
-                    .exists());
+            where.and(hasRow(contestCategory, contestCategory.contestId,
+                    contestCategory.categoryId.in(JPAExpressions.select(c.id).from(c)
+                            .where(c.id.in(s.categoryIds()).or(c.parentId.in(s.categoryIds()))))));
         }
         if (!s.participation().isEmpty()) {
-            where.and(JPAExpressions.selectOne().from(contestParticipation)
-                    .where(contestParticipation.contestId.eq(contest.id), contestParticipation.type.in(s.participation()))
-                    .exists());
+            where.and(hasRow(contestParticipation, contestParticipation.contestId,
+                    contestParticipation.type.in(s.participation())));
         }
         if (!s.hostTypes().isEmpty()) {
-            where.and(JPAExpressions.selectOne().from(contestHostType)
-                    .where(contestHostType.contestId.eq(contest.id), contestHostType.hostType.in(s.hostTypes()))
-                    .exists());
+            where.and(hasRow(contestHostType, contestHostType.contestId, contestHostType.hostType.in(s.hostTypes())));
         }
         if (!s.modes().isEmpty()) {
             where.and(contest.progressMode.in(s.modes()));
@@ -163,6 +158,11 @@ public class ContestQueryRepository {
             where.and(contest.title.contains(s.q()).or(contest.hostName.contains(s.q())));
         }
         return where;
+    }
+
+    /** 딸린 표에 이 공모전의 행 중 조건에 맞는 것이 하나라도 있다(필터 값 OR). */
+    private static BooleanExpression hasRow(EntityPath<?> table, NumberPath<Long> contestId, Predicate condition) {
+        return JPAExpressions.selectOne().from(table).where(contestId.eq(contest.id), condition).exists();
     }
 
     /** ContestPeriod와 같은 규칙: 마감 시각 없으면 그날 끝까지, 있으면 그 시각부터 마감. 시작 없으면 접수 중. */

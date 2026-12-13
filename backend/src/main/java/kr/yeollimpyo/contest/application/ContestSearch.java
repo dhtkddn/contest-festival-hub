@@ -27,14 +27,18 @@ public record ContestSearch(
         Set<ContestStatus> statuses) {
 
     public ContestSearch {
-        levels = levels == null ? List.of() : List.copyOf(levels);
-        categoryIds = categoryIds == null ? List.of() : List.copyOf(categoryIds);
-        participation = participation == null ? List.of() : List.copyOf(participation);
-        modes = modes == null ? List.of() : List.copyOf(modes);
-        hostTypes = hostTypes == null ? List.of() : List.copyOf(hostTypes);
+        levels = copyOrEmpty(levels);
+        categoryIds = copyOrEmpty(categoryIds);
+        participation = copyOrEmpty(participation);
+        modes = copyOrEmpty(modes);
+        hostTypes = copyOrEmpty(hostTypes);
         q = q == null || q.isBlank() ? null : q.strip();
         statuses = statuses == null || statuses.isEmpty()
                 ? Set.of(ContestStatus.OPEN, ContestStatus.UPCOMING)
                 : Set.copyOf(statuses);
+    }
+
+    private static <T> List<T> copyOrEmpty(List<T> values) {
+        return values == null ? List.of() : List.copyOf(values);
     }
 }

@@ -17,17 +17,19 @@ export function StateMessage({ title, children, action }: { title: string; child
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const offline = typeof navigator !== 'undefined' && navigator.onLine === false
   const title = offline ? '인터넷에 연결되어 있지 않아요' : '공고를 불러오지 못했어요'
-  const body = offline
-    ? '연결을 확인한 뒤 다시 시도해 주세요.'
-    : error instanceof ApiError && error.status < 500 && error.detail
-      ? error.detail
-      : '잠시 후 다시 시도해 주세요.'
   return (
     <StateMessage
       title={title}
       action={onRetry && <Button onClick={onRetry}>다시 불러오기</Button>}
     >
-      {body}
+      {errorHint(error, offline)}
     </StateMessage>
   )
+}
+
+/** 4xx는 서버가 준 설명을 그대로 보여 주고(사용자가 고칠 수 있는 일), 그 밖에는 다시 시도를 권한다. */
+function errorHint(error: unknown, offline: boolean): string {
+  if (offline) return '연결을 확인한 뒤 다시 시도해 주세요.'
+  if (error instanceof ApiError && error.status < 500 && error.detail) return error.detail
+  return '잠시 후 다시 시도해 주세요.'
 }
