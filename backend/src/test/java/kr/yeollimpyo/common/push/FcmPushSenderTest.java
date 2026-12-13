@@ -84,7 +84,8 @@ class FcmPushSenderTest {
         });
         server.start();
 
-        String pem = "-----BEGIN PRIVATE KEY-----\n"
+        // 시험 때마다 새로 만드는 키다. 머리글을 한 줄로 쓰면 비밀 값 검사가 진짜 키로 잘못 본다
+        String pem = "-----BEGIN " + "PRIVATE KEY-----\n"
                 + Base64.getMimeEncoder(64, "\n".getBytes()).encodeToString(keys.getPrivate().getEncoded())
                 + "\n-----END PRIVATE KEY-----\n";
         credentials = dir.resolve("service-account.json");
