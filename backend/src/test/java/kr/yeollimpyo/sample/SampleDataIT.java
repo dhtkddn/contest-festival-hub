@@ -1,0 +1,56 @@
+package kr.yeollimpyo.sample;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.nio.file.Path;
+import kr.yeollimpyo.common.config.AppEnvironment;
+import kr.yeollimpyo.common.config.AppProperties;
+import kr.yeollimpyo.importer.InitialDataImporter;
+import kr.yeollimpyo.support.IntegrationTestContainers;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+@SpringBootTest(properties = "app.environment=local")
+@Import(IntegrationTestContainers.class)
+class SampleDataIT {
+
+    @Autowired
+    SampleDataService samples;
+
+    @Autowired
+    InitialDataImporter importer;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    AppProperties props;
+
+    @Test
+    void generates200SamplesOnceAndKeepsThemSeparateFromRealData() {
+        assertThat(props.environment()).isEqualTo(AppEnvironment.LOCAL);
+        importer.importAll(Path.of("../data/initial"));
+        jdbc.sql("DELETE FROM contest WHERE is_sample = TRUE").update();
+
+        int first = samples.generate(200, 42L);
+        int second = samples.generate(200, 42L);
+
+        assertThat(first).isEqualTo(200);
+        assertThat(second).isZero();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM contest WHERE is_sample = TRUE").query(Long.class).single())
+                .isEqualTo(200);
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM contest WHERE is_sample = TRUE AND title NOT LIKE '[견본] %'")
+                .query(Long.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM contest WHERE is_sample = FALSE").query(Long.class).single())
+                .isEqualTo(12);
+    }
+
+    @Test
+    void prodPropertiesAreRefusedByTheGuard() {
+        assertThatThrownBy(() -> SampleGuard.check(AppEnvironment.PROD)).isInstanceOf(IllegalStateException.class);
+    }
+}
