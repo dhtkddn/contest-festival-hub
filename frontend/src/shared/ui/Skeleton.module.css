@@ -1,6 +1,6 @@
 .bar {
   display: block;
-  border-radius: 4px;
+  border-radius: 8px;
   background: linear-gradient(90deg, var(--gray-50) 0%, var(--gray-200) 50%, var(--gray-50) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;

@@ -4,7 +4,7 @@
   z-index: 20;
   display: flex;
   align-items: flex-end;
-  background: rgb(27 31 35 / 0.4);
+  background: rgb(43 38 34 / 0.4);
 }
 
 .panel {
@@ -13,7 +13,7 @@
   width: 100%;
   max-height: 88dvh;
   background: var(--white);
-  border-radius: 12px 12px 0 0;
+  border-radius: 20px 20px 0 0;
   box-shadow: var(--shadow-sheet);
   animation: rise 200ms ease-out;
 }

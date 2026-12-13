@@ -1,18 +1,19 @@
 /* 디자인 토큰(ADR-0017). 화면 코드에는 색·크기 값을 직접 쓰지 않고 이 이름만 쓴다. */
 :root {
-  /* 색: 주 색상 하나 + 회색 + 의미색 둘 */
-  --color-primary: #17694f;
-  --color-primary-strong: #0f5640;
-  --color-primary-weak: #e7f3ed;
-  --color-urgent: #b4322a;
-  --color-urgent-weak: #fcebe9;
-  --color-calm: #4d5b69;
-  --color-calm-weak: #edf1f4;
-  --gray-900: #1b1f23;
-  --gray-600: #5f666d;
-  --gray-400: #8a9096;
-  --gray-200: #d9dcdf;
-  --gray-50: #f4f5f6;
+  /* 색: 주 색상(곶감 주황) 하나 + 따뜻한 회색 + 의미색 둘 */
+  --page: #faf7f4; /* 화면 바탕. 카드는 흰색 */
+  --color-primary: #c2410c;
+  --color-primary-strong: #9a3412;
+  --color-primary-weak: #fff1e6;
+  --color-urgent: #c81e4a;
+  --color-urgent-weak: #ffe8ee;
+  --color-calm: #5c6470;
+  --color-calm-weak: #eef0f3;
+  --gray-900: #2b2622;
+  --gray-600: #6b625b;
+  --gray-400: #a39a92;
+  --gray-200: #ebe5df;
+  --gray-50: #faf7f4;
   --white: #ffffff;
 
   /* 글자: Pretendard 하나, 크기 5단계, 굵기 3단계 */
@@ -35,11 +36,13 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  --radius: 6px;
+  --radius: 12px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
   --touch-target: 44px;
-  --deadline-col: 84px; /* 목록 줄의 마감 칸 폭 */
-  --shadow-sheet: 0 -8px 24px rgb(27 31 35 / 0.16);
-  --focus-ring: 0 0 0 3px rgb(23 105 79 / 0.35);
+  --deadline-col: 68px; /* 목록 카드의 마감 표 폭 */
+  --shadow-sheet: 0 -8px 24px rgb(43 38 34 / 0.14);
+  --focus-ring: 0 0 0 3px rgb(194 65 12 / 0.35);
 
   --content-max: 1120px;
   --header-h: 56px;

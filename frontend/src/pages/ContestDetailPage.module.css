@@ -1,6 +1,9 @@
 .page {
   max-width: 720px;
-  padding: var(--space-4) var(--space-4) calc(var(--space-8) + 76px);
+  margin: var(--space-2) var(--space-4) calc(var(--space-8) + 76px);
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--white);
 }
 
 .head {
@@ -21,8 +24,8 @@
 }
 
 .status > * {
-  padding: 2px var(--space-2);
-  border-radius: 4px;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
   background: var(--gray-50);
 }
 
@@ -72,6 +75,10 @@
   gap: var(--space-2);
   padding: var(--space-5) 0;
   border-bottom: 1px solid var(--gray-200);
+}
+
+.section:last-of-type {
+  border-bottom: 0;
 }
 
 .h2 {
@@ -198,8 +205,8 @@
 
 @media (min-width: 1024px) {
   .page {
-    margin: 0 auto;
-    padding: var(--space-8) var(--space-6);
+    margin: var(--space-6) auto;
+    padding: var(--space-8);
   }
 
   .cta {

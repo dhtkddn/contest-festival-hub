@@ -18,7 +18,7 @@ body {
   font-weight: var(--weight-regular);
   line-height: 1.5;
   color: var(--gray-900);
-  background: var(--white);
+  background: var(--page);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

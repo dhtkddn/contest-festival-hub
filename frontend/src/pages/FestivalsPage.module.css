@@ -33,9 +33,12 @@
 }
 
 .mapCol {
-  max-width: 560px;
+  max-width: 600px;
   width: 100%;
   margin: 0 auto;
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--white);
 }
 
 .legend {
@@ -58,20 +61,25 @@
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  background: #e9ebed;
+  background: #efeae5;
   flex: none;
 }
 
-.swatch[data-tier='1'] { background: #cfe7da; }
-.swatch[data-tier='2'] { background: #93c9ae; }
-.swatch[data-tier='3'] { background: #4f9f7c; }
+.swatch[data-tier='1'] { background: #ffe0c7; }
+.swatch[data-tier='2'] { background: #fdb785; }
+.swatch[data-tier='3'] { background: #ec7a35; }
 .swatch[data-tier='4'] { background: var(--color-primary); }
+
+.panel {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--white);
+}
 
 .ranks {
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: var(--space-4);
-  border-top: 1px solid var(--gray-200);
 }
 
 .rank {
@@ -102,8 +110,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.festivals {
-  border-top: 1px solid var(--gray-200);
+.festivals li:last-child {
+  border-bottom: 0;
 }
 
 .festivals li {
