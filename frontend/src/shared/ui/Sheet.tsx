@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import styles from './Sheet.module.css'
 
 /**
  * 아래에서 올라오는 시트(모바일 필터). Esc·바깥 누르기로 닫고, 열리면 시트 안으로 초점을 옮기고
- * 닫히면 연 버튼으로 돌려준다. 뒤 화면은 inert로 막는다.
+ * 닫히면 연 버튼으로 돌려준다. 뒤 화면(#root)은 inert로 막으므로 시트는 body에 따로 그린다(포털).
  */
 export function Sheet({
   open,
@@ -20,6 +21,11 @@ export function Sheet({
 }) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
+  // onClose가 매번 새 함수여도 아래 효과가 다시 돌지 않게 한다(다시 돌면 초점이 시트 맨 위로 튄다)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return
@@ -29,7 +35,7 @@ export function Sheet({
     document.body.style.overflow = 'hidden'
     panel.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') close.current()
     }
     document.addEventListener('keydown', onKey)
     return () => {
@@ -38,10 +44,10 @@ export function Sheet({
       document.body.style.overflow = ''
       opener?.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
-  return (
+  return createPortal(
     <div className={styles.backdrop} onClick={onClose}>
       <div
         ref={panel}
@@ -65,6 +71,7 @@ export function Sheet({
         <div className={styles.body}>{children}</div>
         {footer && <div className={styles.footer}>{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

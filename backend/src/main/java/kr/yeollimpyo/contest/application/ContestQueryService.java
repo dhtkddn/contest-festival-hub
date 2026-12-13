@@ -52,7 +52,9 @@ public class ContestQueryService {
     }
 
     public ContestPage list(ContestSearch search, ContestSort sort, ContestCursor after, int size) {
-        LocalDateTime now = LocalDateTime.now(clock);
+        // 시계는 한 번만 읽는다. WHERE 조건과 응답의 상태가 서로 다른 시각으로 계산되면 접수 중 목록에 "마감"이 섞일 수 있다
+        Instant instant = clock.instant();
+        LocalDateTime now = LocalDateTime.ofInstant(instant, TimeConfig.SEOUL);
         // 한 건 더 읽어서 다음 쪽이 있는지 안다
         List<Contest> rows = repository.findPage(search, sort, after, size + 1, now);
         boolean hasNext = rows.size() > size;
@@ -60,7 +62,7 @@ public class ContestQueryService {
 
         String nextCursor = hasNext ? cursorOf(page.getLast(), sort).encode() : null;
         long total = repository.count(search, now);
-        return new ContestPage(summaries(page), nextCursor, total);
+        return new ContestPage(summaries(page, instant), nextCursor, total);
     }
 
     public ContestDetail detail(long id) {
@@ -103,7 +105,7 @@ public class ContestQueryService {
                 .toList();
     }
 
-    private List<ContestSummary> summaries(List<Contest> page) {
+    private List<ContestSummary> summaries(List<Contest> page, Instant now) {
         if (page.isEmpty()) return List.of();
         List<Long> ids = page.stream().map(Contest::getId).toList();
         Map<Long, List<SchoolLevel>> targets = group(repository.targets(ids),
@@ -114,7 +116,6 @@ public class ContestQueryService {
                 ContestHostType::getContestId, ContestHostType::getHostType);
         Map<Long, List<CategoryRef>> categories = categoriesById(ids);
 
-        Instant now = clock.instant();
         return page.stream().map(c -> {
             ContestPeriod period = c.period();
             return new ContestSummary(

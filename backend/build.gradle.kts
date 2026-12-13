@@ -54,6 +54,7 @@ val integrationTest by tasks.registering(Test::class) {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     include("**/*IT.class")
+    systemProperty("user.timezone", "UTC") // 운영 서버(UTC)와 같은 조건에서 마감 시각 경계를 확인한다
     systemProperty("updateOpenApi", System.getProperty("updateOpenApi") ?: "false")
     shouldRunAfter(tasks.test)
 }

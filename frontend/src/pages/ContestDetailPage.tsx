@@ -86,7 +86,7 @@ function DetailView({ c }: { c: Detail }) {
           <Fact term="참가 형태" value={c.participation.map((p) => PARTICIPATION_LABEL[p]).join(', ') || null} />
           <Fact term="팀 인원" value={team} optional />
           <Fact term="나이" value={formatAge(c.ageMin, c.ageMax)} optional />
-          <Fact term="사는 지역" value={c.regionRestrictionText} fallback="제한 없음" />
+          <Fact term="사는 지역" value={c.regionRestrictionText} />
           <Fact term="소속" value={c.affiliationText} optional />
           <Fact term="진행 방식" value={c.progressMode ? PROGRESS_MODE_LABEL[c.progressMode] : null} />
         </dl>
@@ -156,12 +156,12 @@ function DetailView({ c }: { c: Detail }) {
   )
 }
 
-function Fact({ term, value, optional, fallback }: { term: string; value: string | null; optional?: boolean; fallback?: string }) {
+function Fact({ term, value, optional }: { term: string; value: string | null; optional?: boolean }) {
   if (value == null && optional) return null
   return (
     <>
       <dt>{term}</dt>
-      <dd className={value == null && !fallback ? styles.unknown : undefined}>{value ?? fallback ?? UNKNOWN}</dd>
+      <dd className={value == null ? styles.unknown : undefined}>{value ?? UNKNOWN}</dd>
     </>
   )
 }

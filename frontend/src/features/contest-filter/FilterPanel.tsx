@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import {
   type ContestFilters,
   HOST_TYPES,
@@ -71,12 +71,7 @@ export function FilterPanel({ filters, update }: Props) {
         </label>
         <div className={styles.age}>
           <label htmlFor={ageId}>만 나이</label>
-          <input id={ageId} type="number" inputMode="numeric" min={0} max={150} placeholder="예: 16"
-            value={filters.age ?? ''}
-            onChange={(e) => {
-              const n = Number.parseInt(e.target.value, 10)
-              update({ age: Number.isInteger(n) && n >= 0 && n <= 150 ? n : null })
-            }} />
+          <AgeInput key={filters.age ?? 'none'} id={ageId} value={filters.age} onCommit={(age) => update({ age })} />
           <span className={styles.hint}>나이 제한을 모르는 공모전도 함께 보여요</span>
         </div>
       </fieldset>
@@ -90,5 +85,22 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
       <legend className={styles.legend}>{title}</legend>
       <div className={styles.chips}>{children}</div>
     </fieldset>
+  )
+}
+
+/** 나이는 입력을 마쳤을 때(Enter, 다른 곳 누르기)만 반영한다. 글자마다 목록을 다시 부르거나 입력 중인 값을 지우지 않는다. */
+function AgeInput({ id, value, onCommit }: { id: string; value: number | null; onCommit: (age: number | null) => void }) {
+  const [text, setText] = useState(value == null ? '' : String(value))
+  const commit = () => {
+    const n = Number.parseInt(text, 10)
+    const next = Number.isInteger(n) && n >= 0 && n <= 150 ? n : null
+    if (next == null) setText('')
+    if (next !== value) onCommit(next)
+  }
+  return (
+    <input id={id} type="number" inputMode="numeric" min={0} max={150} placeholder="예: 16" value={text}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') commit() }} />
   )
 }
