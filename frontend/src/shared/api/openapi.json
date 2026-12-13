@@ -1,0 +1,578 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "열림표 API",
+    "version" : "v1"
+  },
+  "paths" : {
+    "/api/v1/ping" : {
+      "get" : {
+        "tags" : [ "ping-controller" ],
+        "operationId" : "ping",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contests" : {
+      "get" : {
+        "tags" : [ "공모전" ],
+        "summary" : "공모전 목록",
+        "description" : "기본은 접수 중 + 접수 예정, 마감 임박순. 필터 값을 여러 개 주면 그중 하나라도 맞는 것.",
+        "operationId" : "list",
+        "parameters" : [ {
+          "name" : "level",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+            }
+          }
+        }, {
+          "name" : "category",
+          "in" : "query",
+          "description" : "분야 id. 대분류면 소분류 포함",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }, {
+          "name" : "participation",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "INDIVIDUAL", "TEAM", "ORGANIZATION" ]
+            }
+          }
+        }, {
+          "name" : "mode",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ONLINE", "OFFLINE", "HYBRID", "SUBMISSION" ]
+            }
+          }
+        }, {
+          "name" : "hostType",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GOV", "PUBLIC", "COMPANY", "UNIVERSITY", "NONPROFIT" ]
+            }
+          }
+        }, {
+          "name" : "noRegionLimit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "age",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "q",
+          "in" : "query",
+          "description" : "공모전명·주최 기관 검색",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "status",
+          "in" : "query",
+          "description" : "open, upcoming",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "name" : "sort",
+          "in" : "query",
+          "description" : "deadline(기본), latest, prize",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "cursor",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "size",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContestPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contests/{id}" : {
+      "get" : {
+        "tags" : [ "공모전" ],
+        "summary" : "공모전 상세",
+        "description" : "마감된 공모전도 볼 수 있다. 숨긴 공모전은 404.",
+        "operationId" : "detail",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContestDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/categories" : {
+      "get" : {
+        "tags" : [ "공모전" ],
+        "summary" : "분야 트리",
+        "operationId" : "categories",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryNode"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "PingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "serverTime" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "serverTime", "status" ]
+      },
+      "CategoryRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parentName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name", "parentName" ]
+      },
+      "ContestPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContestSummary"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          },
+          "totalCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "nextCursor", "totalCount" ]
+      },
+      "ContestSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "hostName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UPCOMING", "OPEN", "CLOSED" ]
+          },
+          "dDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "applyStart" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "applyEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "applyEndTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
+          "firstCome" : {
+            "type" : "boolean"
+          },
+          "targets" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryRef"
+            }
+          },
+          "participation" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "INDIVIDUAL", "TEAM", "ORGANIZATION" ]
+            }
+          },
+          "hostTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GOV", "PUBLIC", "COMPANY", "UNIVERSITY", "NONPROFIT" ]
+            }
+          },
+          "progressMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ONLINE", "OFFLINE", "HYBRID", "SUBMISSION" ]
+          },
+          "regionRestrictionText" : {
+            "type" : [ "string", "null" ]
+          },
+          "ageMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "ageMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "affiliationText" : {
+            "type" : [ "string", "null" ]
+          },
+          "totalPrizeKrw" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "isSample" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "affiliationText", "ageMax", "ageMin", "applyEndDate", "applyEndTime", "applyStart", "categories", "dDay", "firstCome", "hostName", "hostTypes", "id", "isSample", "participation", "progressMode", "regionRestrictionText", "status", "targets", "title", "totalPrizeKrw" ]
+      },
+      "ContestDetail" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "roundNo" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "hostName" : {
+            "type" : "string"
+          },
+          "organizerName" : {
+            "type" : [ "string", "null" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UPCOMING", "OPEN", "CLOSED" ]
+          },
+          "dDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "applyStart" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "applyEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "applyEndTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
+          "firstCome" : {
+            "type" : "boolean"
+          },
+          "targets" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryRef"
+            }
+          },
+          "participation" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "INDIVIDUAL", "TEAM", "ORGANIZATION" ]
+            }
+          },
+          "hostTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GOV", "PUBLIC", "COMPANY", "UNIVERSITY", "NONPROFIT" ]
+            }
+          },
+          "progressMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ONLINE", "OFFLINE", "HYBRID", "SUBMISSION" ]
+          },
+          "teamMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "teamMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "recruitCount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "ageMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "ageMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "regionRestrictionText" : {
+            "type" : [ "string", "null" ]
+          },
+          "affiliationRestricted" : {
+            "type" : "boolean"
+          },
+          "affiliationText" : {
+            "type" : [ "string", "null" ]
+          },
+          "eligibilityRaw" : {
+            "type" : [ "string", "null" ]
+          },
+          "totalPrizeKrw" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "benefits" : {
+            "type" : [ "string", "null" ]
+          },
+          "applyMethod" : {
+            "type" : [ "string", "null" ]
+          },
+          "entryFee" : {
+            "type" : [ "string", "null" ]
+          },
+          "sourceUrl" : {
+            "type" : [ "string", "null" ]
+          },
+          "lastVerifiedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "isSample" : {
+            "type" : "boolean"
+          },
+          "schedules" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Schedule"
+            }
+          },
+          "links" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Link"
+            }
+          }
+        },
+        "required" : [ "affiliationRestricted", "affiliationText", "ageMax", "ageMin", "applyEndDate", "applyEndTime", "applyMethod", "applyStart", "benefits", "categories", "dDay", "eligibilityRaw", "entryFee", "firstCome", "hostName", "hostTypes", "id", "isSample", "lastVerifiedOn", "links", "organizerName", "participation", "progressMode", "recruitCount", "regionRestrictionText", "roundNo", "schedules", "sourceUrl", "status", "targets", "teamMax", "teamMin", "title", "totalPrizeKrw" ]
+      },
+      "Link" : {
+        "type" : "object",
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "OFFICIAL_APPLY", "OFFICIAL_NOTICE", "OFFICIAL_HOME", "AGGREGATOR", "PRESS", "OTHER" ]
+          },
+          "primary" : {
+            "type" : "boolean"
+          },
+          "verifiedOn" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          }
+        },
+        "required" : [ "kind", "primary", "url", "verifiedOn" ]
+      },
+      "Schedule" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "APPLY", "BRIEFING", "PRELIM", "FINAL", "ANNOUNCE", "ETC" ]
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "atTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
+          "method" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ONLINE", "OFFLINE", "POSTAL", "MIXED" ]
+          },
+          "methodText" : {
+            "type" : [ "string", "null" ]
+          },
+          "place" : {
+            "type" : [ "string", "null" ]
+          },
+          "memo" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "atTime", "endDate", "kind", "label", "memo", "method", "methodText", "place", "startDate" ]
+      },
+      "CategoryNode" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "children" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryNode"
+            }
+          }
+        },
+        "required" : [ "children", "id", "name" ]
+      }
+    }
+  }
+}

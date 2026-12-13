@@ -29,6 +29,24 @@
 - Testcontainers 2.x: 모듈 이름 `testcontainers-mysql`, `testcontainers-junit-jupiter`. 클래스 `org.testcontainers.mysql.MySQLContainer`(제네릭 없음). `@ServiceConnection(name = "redis")`로 GenericContainer 연결.
 - `spring.mvc.problemdetails.enabled=true` + `ResponseEntityExceptionHandler` 상속으로 404 등도 `application/problem+json`.
 
+## QueryDSL (OpenFeign 포크)
+
+- `querydsl-jpa`는 7.8.2가 있지만 `querydsl-apt`는 7.8까지만 올라와 있다(2026-12-13 Maven Central). apt는 `querydsl-apt:7.8:jpa` + `jakarta.persistence-api`를 annotationProcessor로.
+- 패키지는 원본과 같다(`com.querydsl.jpa.impl.JPAQueryFactory`, `JPAExpressions`).
+- `like(pattern, escape)`보다 `contains(text)`를 쓴다. `contains`는 QueryDSL이 `%`, `_`를 이스케이프해 준다(ContestQueryIT로 확인).
+- 연관 관계 없는 엔티티끼리도 `.join(category).on(...)`, `.leftJoin(parent).on(...)`으로 묶을 수 있다(Hibernate 7).
+
+## 시간대 (Hibernate + MySQL)
+
+- `hibernate.jdbc.time_zone`을 켜 두면 JVM 시간대(서버는 UTC)와 달라질 때 `LocalTime`·`LocalDateTime` 값과 파라미터가 9시간 밀렸다(18:00 마감이 09:00으로 읽힘). 저장 값은 모두 한국 벽시계 시각이라 이 설정을 뺐다. 기준 시각은 `Clock`(Asia/Seoul)으로만 만든다.
+- 통합 테스트 MySQL도 Compose처럼 `TZ=Asia/Seoul`로 띄운다(`CURRENT_TIMESTAMP` 기본값이 같아지도록).
+
+## springdoc 3.3
+
+- `springdoc.api-docs.enabled`, `springdoc.swagger-ui.enabled`로 끈다. 운영 기본값은 꺼짐(`API_DOCS_ENABLED`).
+- `springdoc.model-converters.java-nullable-property-customizer.enabled=true`이면 JSpecify `@Nullable` 레코드 필드가 3.1 명세에서 `type: [x, "null"]`이 된다. required는 `OpenApiCustomizer`로 모든 속성에 붙였다.
+- MockMvcTester `uri(String)`은 템플릿이라 `%25`를 다시 인코딩한다. `%`가 든 값은 `uri("...?q={q}", "100%")`로.
+
 ## React Router 8
 
 - `react-router-dom` 패키지가 없어졌다. `react-router`에서 가져오고, `RouterProvider`는 `react-router/dom`.

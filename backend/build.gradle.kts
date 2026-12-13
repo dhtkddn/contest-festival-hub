@@ -54,6 +54,7 @@ val integrationTest by tasks.registering(Test::class) {
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     include("**/*IT.class")
+    systemProperty("updateOpenApi", System.getProperty("updateOpenApi") ?: "false")
     shouldRunAfter(tasks.test)
 }
 
