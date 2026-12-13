@@ -27,6 +27,9 @@
 - 지도 경로 다시 만들기: `cd frontend && npm run gen:map` (경계 파일은 `data/geo/README.md`). 아이콘·미리보기 이미지: `npm run gen:icons`
 - 앱(Android, Node 24·JDK 21·Android SDK 필요): `cd frontend && cp .env.app.example .env.app.local`(값 채우기) → `npm run build:app` → `cd ../mobile/android && ./gradlew assembleDebug`. 서명한 AAB와 기기 점검표는 `docs/app-release.md`. 푸시를 보내려면 백엔드에 `FCM_CREDENTIALS_FILE=<서비스 계정 키 경로>`
 - 부하 시험(k6, 가짜 자료 1만 건): `loadtest/README.md`. 시험용 회원·찜은 `--app.command=generate-loadtest`(환경 변수 `LOADTEST_PASSWORD`, local·staging만). 결과는 `docs/performance/README.md`
+- 배포용 이미지: `docker buildx build -t yeollimpyo-api:dev --load .` (이미 만든 결과물을 끼우려면 `--build-context web=frontend/dist --build-context jar=<app.jar가 든 폴더>`)
+- 점검용(staging)으로 전체 띄우기, 배포·되돌리기·백업·복구: `docs/deploy.md`의 "점검용 환경". 스크립트는 `deploy/scripts/`(`YLP_HOME`으로 폴더를 정한다). 장애 대응은 `docs/runbook.md`
+- Grafana 대시보드 고치기: `deploy/grafana/make-dashboard.py`를 고치고 다시 실행
 - 목록 캐시 끄기: `--app.cache.contest-list.enabled=false`(테스트는 기본으로 꺼져 있다)
 - 웹: `cd frontend && npm ci && npm run dev` (5173, `/api`는 8080으로 프록시)
 - 웹 확인: `npm run lint && npm run typecheck && npm test && npm run build`
@@ -36,7 +39,7 @@
 
 - `backend/` Spring Boot, 도메인 패키지 안에서 api → application → domain → infra
 - `frontend/` React + TS (app, pages, features, entities, shared)
-- `mobile/` Capacitor, `deploy/` Compose·스크립트, `loadtest/` k6, `data/` 초기 데이터
+- `mobile/` Capacitor, `deploy/` Compose·Nginx·Grafana·서버 스크립트, `loadtest/` k6, `data/` 초기 데이터
 - `docs/` 문서. 결정은 `docs/decisions/`, 학습 문서는 `docs/study/`
 
 ## 규칙

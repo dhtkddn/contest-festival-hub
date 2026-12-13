@@ -4,7 +4,7 @@
 #
 # Nginx는 인증서 파일이 있어야 뜬다. 그래서 (1) 임시 인증서로 Nginx를 띄우고 (2) Let's Encrypt가
 # http://도메인/.well-known/acme-challenge/ 로 확인하게 한 뒤 (3) 진짜 인증서로 바꿔 reload 한다.
-# 먼저 되어 있어야 하는 것: 도메인의 A 레코드가 이 서버를 가리킴, 80·443 포트가 열림, 첫 배포(deploy.sh)를 한 번 함.
+# 먼저 되어 있어야 하는 것: 도메인의 A 레코드가 이 서버를 가리킴, 80·443 포트가 열림. 첫 배포보다 먼저 해도 된다.
 source "$(dirname "$0")/lib.sh"
 require_env_file
 ensure_dirs
@@ -28,7 +28,13 @@ fi
 
 EMAIL="${1:-}"
 [ -n "$EMAIL" ] || die "쓰기: issue-cert.sh <알림 받을 이메일>  (만료 안내가 이 주소로 온다)"
-[ -f "$YLP_HOME/state/nginx/upstream.conf" ] || die "먼저 deploy.sh로 한 번 배포하세요(Nginx가 가리킬 곳이 있어야 합니다)."
+# 아직 배포한 적이 없으면 Nginx가 뜰 수 있게 빈 자리를 가리키게 해 둔다(첫 배포가 진짜 값으로 바꾼다)
+if [ ! -f "$YLP_HOME/state/nginx/upstream.conf" ]; then
+  mkdir -p "$YLP_HOME/web/none"
+  echo "server 127.0.0.1:9;" > "$YLP_HOME/state/nginx/upstream.conf"
+  echo "root /srv/web/none;" > "$YLP_HOME/state/nginx/webroot.conf"
+  chmod 644 "$YLP_HOME/state/nginx/"*.conf
+fi
 
 # 이미 받은 인증서가 있는지 본다. certbot이 만든 파일은 root만 읽을 수 있어 -f로는 "없다"로 보일 수 있으므로 링크 자체를 본다
 if [ ! -e "$LIVE/fullchain.pem" ] && [ ! -L "$LIVE/fullchain.pem" ]; then
