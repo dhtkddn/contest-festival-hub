@@ -81,6 +81,12 @@ public class ContestQueryRepository {
                 .fetchOne());
     }
 
+    /** 번호로 여러 건. 숨긴 것은 빠진다(찜 목록용). */
+    public List<Contest> findVisibleByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        return query.selectFrom(contest).where(contest.id.in(ids), contest.hiddenAt.isNull()).fetch();
+    }
+
     // ---- 딸린 표 묶음 읽기(N+1 방지) ----
 
     public List<ContestTarget> targets(Collection<Long> ids) {

@@ -8,12 +8,14 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 @WebMvcTest(PingController.class)
+@AutoConfigureMockMvc(addFilters = false) // 응답 내용만 본다. 로그인 없이 열리는지는 MeIT가 확인한다
 @Import(PingControllerTest.FixedClock.class)
 class PingControllerTest {
 

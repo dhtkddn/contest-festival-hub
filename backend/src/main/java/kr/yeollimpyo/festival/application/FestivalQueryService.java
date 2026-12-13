@@ -3,7 +3,9 @@ package kr.yeollimpyo.festival.application;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import kr.yeollimpyo.common.error.BadRequestException;
 import kr.yeollimpyo.common.error.NotFoundException;
 import kr.yeollimpyo.festival.application.FestivalViews.FestivalDetail;
@@ -100,6 +102,18 @@ public class FestivalQueryService {
                 .limit(NEARBY_LIMIT)
                 .toList();
         return new NearbyFestivals(items);
+    }
+
+    /** 주어진 순서대로 요약을 만든다. 숨겼거나 없는 번호는 빠진다(찜 목록용, 끝난 것도 포함). */
+    public List<FestivalSummary> summariesByIds(List<Long> ids) {
+        LocalDate today = LocalDate.now(clock);
+        Map<Long, FestivalRow> byId = new HashMap<>();
+        repository.findVisibleByIds(ids).forEach(r -> byId.put(r.id(), r));
+        return ids.stream().map(byId::get).filter(r -> r != null).map(r -> summary(r, today)).toList();
+    }
+
+    public boolean existsVisible(long id) {
+        return repository.findVisible(id).isPresent();
     }
 
     public FestivalDetail detail(long id) {

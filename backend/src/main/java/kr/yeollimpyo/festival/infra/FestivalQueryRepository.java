@@ -127,6 +127,13 @@ public class FestivalQueryRepository {
                 .query(FestivalQueryRepository::row).optional();
     }
 
+    /** 번호로 여러 건. 숨긴 것은 빠진다(찜 목록용). */
+    public List<FestivalRow> findVisibleByIds(List<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.sql(SELECT + " WHERE " + VISIBLE + " AND f.id IN (:ids)").param("ids", ids)
+                .query(FestivalQueryRepository::row).list();
+    }
+
     public List<FestivalLink> links(long festivalId) {
         return jdbc.sql("""
                 SELECT url, kind, is_primary, verified_on FROM festival_link

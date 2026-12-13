@@ -5,6 +5,325 @@
     "version" : "v1"
   },
   "paths" : {
+    "/api/v1/me" : {
+      "get" : {
+        "tags" : [ "내 정보" ],
+        "summary" : "내 정보",
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "내 정보" ],
+        "summary" : "내 정보 고치기",
+        "description" : "보낸 값으로 전부 바꾼다. 비우려면 null이나 빈 목록을 보낸다.",
+        "operationId" : "update",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "내 정보" ],
+        "summary" : "탈퇴",
+        "description" : "비밀번호를 다시 확인하고 개인 정보를 바로 지운다.",
+        "operationId" : "withdraw",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WithdrawRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/me/bookmarks/{type}/{id}" : {
+      "put" : {
+        "tags" : [ "찜과 내 달력" ],
+        "summary" : "찜하기",
+        "description" : "이미 찜했어도 성공한다.",
+        "operationId" : "add",
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "path",
+          "description" : "contests 또는 festivals",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "찜과 내 달력" ],
+        "summary" : "찜 풀기",
+        "description" : "찜하지 않았어도 성공한다.",
+        "operationId" : "remove",
+        "parameters" : [ {
+          "name" : "type",
+          "in" : "path",
+          "description" : "contests 또는 festivals",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/signup" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "가입",
+        "description" : "인증 메일을 보낸다. 이미 가입된 주소여도 같은 응답을 준다.",
+        "operationId" : "signup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "토큰 재발급",
+        "description" : "쿠키의 리프레시 토큰을 새것으로 바꾼다. 이미 쓴 토큰이면 모든 기기에서 로그아웃된다.",
+        "operationId" : "refresh",
+        "parameters" : [ {
+          "name" : "refresh_token",
+          "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-resets" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "비밀번호 재설정 메일 받기",
+        "description" : "가입 여부와 관계없이 같은 응답을 준다.",
+        "operationId" : "requestPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-resets/confirm" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "새 비밀번호 정하기",
+        "description" : "성공하면 모든 기기에서 로그아웃된다.",
+        "operationId" : "confirmPasswordReset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetConfirmRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "로그아웃",
+        "operationId" : "logout",
+        "parameters" : [ {
+          "name" : "refresh_token",
+          "in" : "cookie",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "로그인",
+        "description" : "액세스 토큰은 본문으로, 리프레시 토큰은 HttpOnly 쿠키로 준다.",
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email-verifications" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "이메일 인증",
+        "description" : "메일로 받은 토큰을 확인한다.",
+        "operationId" : "verifyEmail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/email-verifications/resend" : {
+      "post" : {
+        "tags" : [ "인증" ],
+        "summary" : "인증 메일 다시 받기",
+        "description" : "가입 여부와 관계없이 같은 응답을 준다.",
+        "operationId" : "resend",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Accepted"
+          }
+        }
+      }
+    },
     "/api/v1/regions" : {
       "get" : {
         "tags" : [ "지역" ],
@@ -39,6 +358,95 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/calendar" : {
+      "get" : {
+        "tags" : [ "찜과 내 달력" ],
+        "summary" : "내 달력",
+        "description" : "찜한 공모전의 접수 마감과 일정, 찜한 축제 기간 중 그 달에 걸친 것.",
+        "operationId" : "calendar",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "description" : "2027-01 꼴",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyCalendar"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/bookmarks/ids" : {
+      "get" : {
+        "tags" : [ "찜과 내 달력" ],
+        "summary" : "찜한 번호 전부",
+        "description" : "목록·상세 화면에서 찜 표시를 켜는 데 쓴다.",
+        "operationId" : "ids",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BookmarkIds"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/bookmarks/festivals" : {
+      "get" : {
+        "tags" : [ "찜과 내 달력" ],
+        "summary" : "찜한 축제",
+        "description" : "최근에 찜한 순. 끝난 것도 나온다.",
+        "operationId" : "festivals",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FestivalBookmarks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/bookmarks/contests" : {
+      "get" : {
+        "tags" : [ "찜과 내 달력" ],
+        "summary" : "찜한 공모전",
+        "description" : "최근에 찜한 순. 마감된 것도 나온다.",
+        "operationId" : "contests",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ContestBookmarks"
                 }
               }
             }
@@ -486,7 +894,7 @@
         "tags" : [ "공모전" ],
         "summary" : "공고 달력",
         "description" : "그 달에 마감하는 공모전 전부(마감된 것 포함). 필터는 목록과 같다.",
-        "operationId" : "calendar",
+        "operationId" : "calendar_1",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -613,6 +1021,162 @@
   },
   "components" : {
     "schemas" : {
+      "ProfileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nickname" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 50,
+            "minLength" : 0
+          },
+          "schoolLevel" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+          },
+          "interestCategoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          },
+          "interestRegionCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            },
+            "maxItems" : 50,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "interestCategoryIds", "interestRegionCodes", "nickname", "schoolLevel" ]
+      },
+      "Me" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "nickname" : {
+            "type" : [ "string", "null" ]
+          },
+          "schoolLevel" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+          },
+          "interestCategoryIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "interestRegionCodes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "email", "id", "interestCategoryIds", "interestRegionCodes", "nickname", "schoolLevel" ]
+      },
+      "SignupRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 8
+          },
+          "over14" : {
+            "type" : "boolean"
+          },
+          "agreedToTerms" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "agreedToTerms", "email", "over14", "password" ]
+      },
+      "TokenResponse" : {
+        "type" : "object",
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "expiresInSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "accessToken", "expiresInSeconds" ]
+      },
+      "EmailRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "PasswordResetConfirmRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "newPassword" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 8
+          }
+        },
+        "required" : [ "newPassword", "token" ]
+      },
+      "LoginRequest" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string",
+            "maxLength" : 254,
+            "minLength" : 0
+          },
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "email", "password" ]
+      },
+      "TokenRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "token" ]
+      },
       "Sido" : {
         "type" : "object",
         "properties" : {
@@ -659,7 +1223,77 @@
         },
         "required" : [ "serverTime", "status" ]
       },
-      "FestivalPage" : {
+      "CalendarRow" : {
+        "type" : "object",
+        "properties" : {
+          "type" : {
+            "type" : "string",
+            "enum" : [ "CONTEST", "FESTIVAL" ]
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "startDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endDate" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "time" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          }
+        },
+        "required" : [ "endDate", "id", "kind", "label", "startDate", "time", "title", "type" ]
+      },
+      "MyCalendar" : {
+        "type" : "object",
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CalendarRow"
+            }
+          }
+        },
+        "required" : [ "items", "month" ]
+      },
+      "BookmarkIds" : {
+        "type" : "object",
+        "properties" : {
+          "contestIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "festivalIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "contestIds", "festivalIds" ]
+      },
+      "FestivalBookmarks" : {
         "type" : "object",
         "properties" : {
           "items" : {
@@ -667,16 +1301,9 @@
             "items" : {
               "$ref" : "#/components/schemas/FestivalSummary"
             }
-          },
-          "nextCursor" : {
-            "type" : [ "string", "null" ]
-          },
-          "totalCount" : {
-            "type" : "integer",
-            "format" : "int64"
           }
         },
-        "required" : [ "items", "nextCursor", "totalCount" ]
+        "required" : [ "items" ]
       },
       "FestivalSummary" : {
         "type" : "object",
@@ -724,6 +1351,144 @@
           }
         },
         "required" : [ "daysUntilStart", "endDate", "id", "isSample", "name", "place", "sidoCode", "sidoName", "sigunguCode", "sigunguName", "startDate", "status" ]
+      },
+      "CategoryRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "parentName" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "id", "name", "parentName" ]
+      },
+      "ContestBookmarks" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ContestSummary"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "ContestSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "hostName" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "UPCOMING", "OPEN", "CLOSED" ]
+          },
+          "dDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "applyStart" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "applyEndDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "applyEndTime" : {
+            "type" : [ "string", "null" ],
+            "format" : "time-local"
+          },
+          "firstCome" : {
+            "type" : "boolean"
+          },
+          "targets" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
+            }
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryRef"
+            }
+          },
+          "participation" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "INDIVIDUAL", "TEAM", "ORGANIZATION" ]
+            }
+          },
+          "hostTypes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "GOV", "PUBLIC", "COMPANY", "UNIVERSITY", "NONPROFIT" ]
+            }
+          },
+          "progressMode" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "ONLINE", "OFFLINE", "HYBRID", "SUBMISSION" ]
+          },
+          "regionRestrictionText" : {
+            "type" : [ "string", "null" ]
+          },
+          "ageMin" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "ageMax" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "affiliationText" : {
+            "type" : [ "string", "null" ]
+          },
+          "totalPrizeKrw" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "isSample" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "affiliationText", "ageMax", "ageMin", "applyEndDate", "applyEndTime", "applyStart", "categories", "dDay", "firstCome", "hostName", "hostTypes", "id", "isSample", "participation", "progressMode", "regionRestrictionText", "status", "targets", "title", "totalPrizeKrw" ]
+      },
+      "FestivalPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FestivalSummary"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          },
+          "totalCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "items", "nextCursor", "totalCount" ]
       },
       "FestivalDetail" : {
         "type" : "object",
@@ -955,22 +1720,6 @@
         },
         "required" : [ "items" ]
       },
-      "CategoryRef" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "parentName" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "id", "name", "parentName" ]
-      },
       "ContestPage" : {
         "type" : "object",
         "properties" : {
@@ -989,97 +1738,6 @@
           }
         },
         "required" : [ "items", "nextCursor", "totalCount" ]
-      },
-      "ContestSummary" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "hostName" : {
-            "type" : "string"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "UPCOMING", "OPEN", "CLOSED" ]
-          },
-          "dDay" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "applyStart" : {
-            "type" : [ "string", "null" ],
-            "format" : "date-time"
-          },
-          "applyEndDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "applyEndTime" : {
-            "type" : [ "string", "null" ],
-            "format" : "time-local"
-          },
-          "firstCome" : {
-            "type" : "boolean"
-          },
-          "targets" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "enum" : [ "ELEMENTARY", "MIDDLE", "HIGH", "UNIVERSITY", "GENERAL" ]
-            }
-          },
-          "categories" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CategoryRef"
-            }
-          },
-          "participation" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "enum" : [ "INDIVIDUAL", "TEAM", "ORGANIZATION" ]
-            }
-          },
-          "hostTypes" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "enum" : [ "GOV", "PUBLIC", "COMPANY", "UNIVERSITY", "NONPROFIT" ]
-            }
-          },
-          "progressMode" : {
-            "type" : [ "string", "null" ],
-            "enum" : [ "ONLINE", "OFFLINE", "HYBRID", "SUBMISSION" ]
-          },
-          "regionRestrictionText" : {
-            "type" : [ "string", "null" ]
-          },
-          "ageMin" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "ageMax" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
-          },
-          "affiliationText" : {
-            "type" : [ "string", "null" ]
-          },
-          "totalPrizeKrw" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int64"
-          },
-          "isSample" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "affiliationText", "ageMax", "ageMin", "applyEndDate", "applyEndTime", "applyStart", "categories", "dDay", "firstCome", "hostName", "hostTypes", "id", "isSample", "participation", "progressMode", "regionRestrictionText", "status", "targets", "title", "totalPrizeKrw" ]
       },
       "ContestDetail" : {
         "type" : "object",
@@ -1316,6 +1974,17 @@
           }
         },
         "required" : [ "children", "id", "name" ]
+      },
+      "WithdrawRequest" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password" ]
       }
     }
   }
