@@ -32,6 +32,9 @@ spring:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+      # Redis가 멈춰도 요청이 오래 붙잡히지 않게 한다. 목록 캐시는 실패하면 DB에서 읽는다(ADR-0025)
+      connect-timeout: 1s
+      timeout: 1s
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}

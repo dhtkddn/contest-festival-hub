@@ -61,6 +61,7 @@ erDiagram
         datetime apply_start "nullable, 없으면 등록 시점부터 접수 중"
         date apply_end_date
         time apply_end_time "nullable, 없으면 23:59"
+        datetime apply_closes_at "계산 열: 접수가 끝나는 시각(V9)"
         boolean first_come "선착순 마감 가능"
         int age_min "nullable"
         int age_max "nullable"
@@ -305,13 +306,14 @@ erDiagram
     }
 ```
 
-## 핵심 인덱스 (초안, 8단계에서 EXPLAIN으로 확정)
+## 핵심 인덱스 (8단계에서 EXPLAIN으로 확정, ADR-0025)
 
 | 테이블 | 인덱스 | 쓰이는 조회 |
 |---|---|---|
-| contest | (hidden_at, apply_end_date, id) | 기본 목록(마감 임박순 + 커서) |
-| contest | (hidden_at, created_at, id) | 최신 등록순 |
-| contest | (hidden_at, total_prize_krw, id) | 상금순 |
+| contest | (apply_closes_at, id, hidden_at, apply_start) | 기본 목록(마감 임박순 + 커서)과 건수. `apply_closes_at`은 접수가 끝나는 시각을 담은 계산 열(V9) |
+| contest | (apply_end_date, id) | 공고 달력, 찜 알림 대상 |
+| contest | (created_at, id) | 최신 등록순 |
+| contest | 상금순 인덱스는 만들지 않았다 | 상금순은 조건에 맞는 것을 읽어 정렬한다(8단계 보고서 "남은 것") |
 | contest_target | (school_level, contest_id) | 학교급 필터 |
 | contest_category | (category_id, contest_id) | 분야 필터 |
 | contest_host_type | (host_type, contest_id) | 주최 유형 필터 |

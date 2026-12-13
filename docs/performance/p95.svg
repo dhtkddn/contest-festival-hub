@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 356" font-family="sans-serif" font-size="13">
+<rect width="760" height="356" fill="#fff"/>
+<text x="150" y="24" font-size="15" font-weight="bold">공모전 목록 API p95 응답 시간 (동시 100명, ms)</text>
+<line x1="219" y1="42" x2="219" y2="336" stroke="#16A34A" stroke-dasharray="4 4"/>
+<text x="223" y="348" fill="#16A34A">목표 200ms</text>
+<text x="8" y="66" font-weight="bold">마감 임박 목록</text>
+<text x="144" y="94" text-anchor="end" font-size="11" fill="#4B5563">1. 인덱스·캐시 없이</text>
+<rect x="150" y="78" width="142.6" height="22" fill="#9CA3AF"/>
+<text x="298.6" y="94">415</text>
+<text x="144" y="122" text-anchor="end" font-size="11" fill="#4B5563">2a. 처음 만든 인덱스</text>
+<rect x="150" y="106" width="500.0" height="22" fill="#DC2626"/>
+<text x="656.0" y="122">1,454</text>
+<text x="144" y="150" text-anchor="end" font-size="11" fill="#4B5563">2b. 고친 쿼리와 인덱스</text>
+<rect x="150" y="134" width="10.8" height="22" fill="#EA580C"/>
+<text x="166.8" y="150">31</text>
+<text x="144" y="178" text-anchor="end" font-size="11" fill="#4B5563">3. 캐시까지</text>
+<rect x="150" y="162" width="3.1" height="22" fill="#C2410C"/>
+<text x="159.1" y="178">9</text>
+<text x="8" y="214" font-weight="bold">필터 조합</text>
+<text x="144" y="242" text-anchor="end" font-size="11" fill="#4B5563">1. 인덱스·캐시 없이</text>
+<rect x="150" y="226" width="48.8" height="22" fill="#9CA3AF"/>
+<text x="204.8" y="242">142</text>
+<text x="144" y="270" text-anchor="end" font-size="11" fill="#4B5563">2a. 처음 만든 인덱스</text>
+<rect x="150" y="254" width="249.9" height="22" fill="#DC2626"/>
+<text x="405.9" y="270">726</text>
+<text x="144" y="298" text-anchor="end" font-size="11" fill="#4B5563">2b. 고친 쿼리와 인덱스</text>
+<rect x="150" y="282" width="37.2" height="22" fill="#EA580C"/>
+<text x="193.2" y="298">108</text>
+<text x="144" y="326" text-anchor="end" font-size="11" fill="#4B5563">3. 캐시까지</text>
+<rect x="150" y="310" width="22.1" height="22" fill="#C2410C"/>
+<text x="178.1" y="326">64</text>
+</svg>

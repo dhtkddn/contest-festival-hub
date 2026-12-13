@@ -82,7 +82,8 @@ function ContestSection({ id, title, moreLink, query, items, currentYear, empty 
 }) {
   let content: ReactNode
   if (query.isPending) {
-    content = <ul aria-busy="true" aria-label="불러오는 중">{[0, 1, 2].map((i) => <ContestRowSkeleton key={i} />)}</ul>
+    // 실제 목록과 같은 수, 같은 간격으로 자리를 잡아 둔다(내용이 오면서 아래가 밀리지 않게)
+    content = <ul className={styles.list} aria-busy="true" aria-label="불러오는 중">{Array.from({ length: SHOW }, (_, i) => <ContestRowSkeleton key={i} />)}</ul>
   } else if (query.isError) {
     content = <ErrorState error={query.error} onRetry={() => query.refetch()} />
   } else if (items.length === 0) {

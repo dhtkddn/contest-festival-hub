@@ -21,6 +21,7 @@ import kr.yeollimpyo.common.error.BadRequestException;
 import kr.yeollimpyo.common.error.NotFoundException;
 import kr.yeollimpyo.common.security.CurrentAdmin;
 import kr.yeollimpyo.importer.InitialDataImporter;
+import kr.yeollimpyo.contest.application.ContestListCache;
 import kr.yeollimpyo.importer.InitialDataImporter.ContestCsvReport;
 import kr.yeollimpyo.importer.publicdata.PublicFestivalImporter;
 import kr.yeollimpyo.importer.publicdata.PublicFestivalReport;
@@ -65,9 +66,11 @@ public class AdminOpsController {
     private final AdminAudit audit;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final ContestListCache contestListCache;
 
     public AdminOpsController(InitialDataImporter contestImporter, PublicFestivalImporter festivalImporter,
-                              AdminAudit audit, JdbcClient jdbc, Clock clock) {
+                              AdminAudit audit, JdbcClient jdbc, Clock clock, ContestListCache contestListCache) {
+        this.contestListCache = contestListCache;
         this.contestImporter = contestImporter;
         this.festivalImporter = festivalImporter;
         this.audit = audit;
@@ -93,6 +96,7 @@ public class AdminOpsController {
         ContestCsvReport report = contestImporter.importContestCsv(csv, dryRun, CurrentAdmin.subject(adminId));
         if (report.applied()) {
             audit.record(adminId, "IMPORT", "CONTEST", null, Map.of("added", report.added(), "existing", report.existing()));
+            contestListCache.invalidate();
         }
         return report;
     }

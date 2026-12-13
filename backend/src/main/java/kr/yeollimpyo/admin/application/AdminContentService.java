@@ -14,6 +14,7 @@ import kr.yeollimpyo.admin.infra.AdminContentRepository.Page;
 import kr.yeollimpyo.common.error.BadRequestException;
 import kr.yeollimpyo.common.web.WebUrls;
 import kr.yeollimpyo.common.error.NotFoundException;
+import kr.yeollimpyo.contest.application.ContestListCache;
 import kr.yeollimpyo.common.security.CurrentAdmin;
 import kr.yeollimpyo.region.application.RegionDirectory;
 import org.jspecify.annotations.Nullable;
@@ -42,9 +43,11 @@ public class AdminContentService {
     private final AdminAudit audit;
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final ContestListCache contestListCache;
 
     public AdminContentService(AdminContentRepository repository, RegionDirectory regions, AdminAudit audit,
-                               JdbcClient jdbc, Clock clock) {
+                               JdbcClient jdbc, Clock clock, ContestListCache contestListCache) {
+        this.contestListCache = contestListCache;
         this.repository = repository;
         this.regions = regions;
         this.audit = audit;
@@ -75,6 +78,7 @@ public class AdminContentService {
         check(input);
         long id = repository.insertContest(input, CurrentAdmin.subject(adminId));
         audit.record(adminId, "CREATE", Kind.CONTEST.name(), id, input);
+        contestListCache.invalidate();
         return id;
     }
 
@@ -84,6 +88,7 @@ public class AdminContentService {
         check(input);
         repository.updateContest(id, input, CurrentAdmin.subject(adminId));
         audit.record(adminId, "UPDATE", Kind.CONTEST.name(), id, input);
+        contestListCache.invalidate();
     }
 
     @Transactional
@@ -109,6 +114,7 @@ public class AdminContentService {
         if (repository.isHidden(kind.table, id) == hidden) return; // 같은 요청을 다시 보내도 기록이 늘지 않게
         repository.setHidden(kind.table, id, hidden, LocalDateTime.now(clock), CurrentAdmin.subject(adminId));
         audit.record(adminId, hidden ? "HIDE" : "UNHIDE", kind.name(), id, Map.of("hidden", hidden));
+        if (kind == Kind.CONTEST) contestListCache.invalidate();
     }
 
     // ---- 검증(값의 앞뒤 관계와 참조. 칸마다의 길이·필수는 AdminInputs의 애너테이션)

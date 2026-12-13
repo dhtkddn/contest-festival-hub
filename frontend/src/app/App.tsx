@@ -1,4 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { RouterProvider } from 'react-router/dom'
 import type { createBrowserRouter } from 'react-router'
@@ -7,8 +8,8 @@ import { createQueryClient } from './queryClient'
 
 type AppRouter = ReturnType<typeof createBrowserRouter>
 
-export function AppProviders({ router }: { router: AppRouter }) {
-  const [queryClient] = useState(createQueryClient)
+export function AppProviders({ router, client }: { router: AppRouter; client?: QueryClient }) {
+  const [queryClient] = useState(() => client ?? createQueryClient())
   const status = useSession()
 
   // 앱을 열 때 한 번, 쿠키의 리프레시 토큰으로 로그인 상태를 되찾는다

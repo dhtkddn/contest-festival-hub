@@ -19,3 +19,5 @@ google-services.json
 .vscode/
 *.iml
 .DS_Store
+# 부하 시험 결과(보고서에 남길 것만 docs/performance/results로 옮긴다)
+loadtest/results/

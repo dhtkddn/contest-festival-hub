@@ -68,7 +68,7 @@ describe('로그인', () => {
     handler = (c) => c.path === '/api/v1/auth/login' ? { body: { accessToken: 'token-1', expiresInSeconds: 900 } } : undefined
     const router = renderAt('/login')
 
-    await userEvent.type(screen.getByLabelText('이메일'), ' parent@example.org ')
+    await userEvent.type(await screen.findByLabelText('이메일'), ' parent@example.org ')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'correct-horse')
     await userEvent.click(screen.getByRole('button', { name: '로그인하기' }))
 
@@ -84,7 +84,7 @@ describe('로그인', () => {
       : c.path === '/api/v1/auth/email-verifications/resend' ? { status: 202 } : undefined
     renderAt('/login')
 
-    await userEvent.type(screen.getByLabelText('이메일'), 'parent@example.org')
+    await userEvent.type(await screen.findByLabelText('이메일'), 'parent@example.org')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'correct-horse')
     await userEvent.click(screen.getByRole('button', { name: '로그인하기' }))
     expect(await screen.findByText(/이메일 인증이 아직 끝나지 않았어요/)).toBeInTheDocument()
@@ -115,7 +115,7 @@ describe('가입', () => {
     handler = (c) => c.path === '/api/v1/auth/signup' ? { status: 202 } : undefined
     renderAt('/signup')
 
-    expect(screen.getByText(/보호자가 가입한 뒤 내 정보에서 학교급을 자녀에 맞게/)).toBeInTheDocument()
+    expect(await screen.findByText(/보호자가 가입한 뒤 내 정보에서 학교급을 자녀에 맞게/)).toBeInTheDocument()
     const submit = screen.getByRole('button', { name: '가입하고 확인 메일 받기' })
     await userEvent.type(screen.getByLabelText('이메일'), 'parent@example.org')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'short')

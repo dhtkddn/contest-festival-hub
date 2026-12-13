@@ -47,15 +47,24 @@ public class ContestQueryService {
 
     private final ContestQueryRepository repository;
     private final Clock clock;
+    private final ContestListCache cache;
 
-    public ContestQueryService(ContestQueryRepository repository, Clock clock) {
+    public ContestQueryService(ContestQueryRepository repository, Clock clock, ContestListCache cache) {
         this.repository = repository;
         this.clock = clock;
+        this.cache = cache;
     }
 
     public ContestPage list(ContestSearch search, ContestSort sort, ContestCursor after, int size) {
         // 시계는 한 번만 읽는다. WHERE 조건과 응답의 상태가 서로 다른 시각으로 계산되면 접수 중 목록에 "마감"이 섞일 수 있다
         Instant instant = clock.instant();
+        if (after == null) {
+            return cache.firstPage(search, sort, size, instant, () -> load(search, sort, null, size, instant));
+        }
+        return load(search, sort, after, size, instant);
+    }
+
+    private ContestPage load(ContestSearch search, ContestSort sort, ContestCursor after, int size, Instant instant) {
         LocalDateTime now = LocalDateTime.ofInstant(instant, TimeConfig.SEOUL);
         // 한 건 더 읽어서 다음 쪽이 있는지 안다
         List<Contest> rows = repository.findPage(search, sort, after, size + 1, now);
@@ -63,7 +72,7 @@ public class ContestQueryService {
         List<Contest> page = hasNext ? rows.subList(0, size) : rows;
 
         String nextCursor = hasNext ? cursorOf(page.getLast(), sort).encode() : null;
-        long total = repository.count(search, now);
+        long total = cache.count(search, instant, () -> repository.count(search, now));
         return new ContestPage(summaries(page, instant), nextCursor, total);
     }
 
@@ -170,10 +179,10 @@ public class ContestQueryService {
 
     private static ContestCursor cursorOf(Contest c, ContestSort sort) {
         return switch (sort) {
-            case DEADLINE -> ContestCursor.deadline(c.getApplyEndDate(), c.getApplyEndTime(), c.getId());
+            case DEADLINE -> ContestCursor.deadline(c.period().closesAt(), c.getId());
             case LATEST -> ContestCursor.latest(c.getCreatedAt(), c.getId());
             case PRIZE -> ContestCursor.prize(c.getTotalPrizeKrw(), c.getId());
-            case CLOSED -> ContestCursor.closed(c.getApplyEndDate(), c.getApplyEndTime(), c.getId());
+            case CLOSED -> ContestCursor.closed(c.period().closesAt(), c.getId());
         };
     }
 }

@@ -1,0 +1,38 @@
+# 부하 시험 전용(브리프 12절). 로컬 개발용 DB와 섞이지 않게 이름·포트·볼륨을 따로 쓴다.
+# 운영 서버(2코어)에 맞춰 보려고 DB와 Redis를 CPU 0, 1번에 묶는다. 앱도 같은 두 코어에서 띄운다(README).
+name: yeollimpyo-perf
+
+services:
+  mysql:
+    image: mysql:8.4
+    cpuset: "0,1"
+    environment:
+      MYSQL_DATABASE: yeollimpyo_perf
+      MYSQL_USER: yeollimpyo
+      MYSQL_PASSWORD: ${PERF_DB_PASSWORD:?PERF_DB_PASSWORD를 loadtest/.env에 적어 주세요}
+      MYSQL_ROOT_PASSWORD: ${PERF_DB_ROOT_PASSWORD:?PERF_DB_ROOT_PASSWORD를 loadtest/.env에 적어 주세요}
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - perf-mysql:/var/lib/mysql
+      - ../deploy/compose/mysql/conf.d:/etc/mysql/conf.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8
+    cpuset: "0,1"
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  perf-mysql:

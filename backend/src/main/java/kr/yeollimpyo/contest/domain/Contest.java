@@ -40,6 +40,11 @@ public class Contest {
     private LocalDateTime applyStart;
     private LocalDate applyEndDate;
     private LocalTime applyEndTime;
+
+    /** DB가 계산하는 열(V9). 조회 조건과 정렬에만 쓴다. 규칙은 {@link ContestPeriod#closesAt()}와 같다 */
+    @Column(insertable = false, updatable = false)
+    private LocalDateTime applyClosesAt;
+
     private boolean firstCome;
     private Integer ageMin;
     private Integer ageMax;
@@ -85,6 +90,7 @@ public class Contest {
     public LocalDateTime getApplyStart() { return applyStart; }
     public LocalDate getApplyEndDate() { return applyEndDate; }
     public LocalTime getApplyEndTime() { return applyEndTime; }
+    public LocalDateTime getApplyClosesAt() { return applyClosesAt; }
     public boolean isFirstCome() { return firstCome; }
     public Integer getAgeMin() { return ageMin; }
     public Integer getAgeMax() { return ageMax; }
