@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | GET | `/contests` | 공개 | 목록. `level, category, participation, mode, hostType, noRegionLimit, age, q, sort(deadline\|latest\|prize), status(open\|upcoming), cursor, size` | CT-01~05 |
 | GET | `/contests/calendar?month=2027-01` | 공개 | 목록과 같은 필터, 해당 월 마감 공모전 | CT-13 |
-| GET | `/contests/past` | 공개 | 마감 목록 | CT-09 |
+| GET | `/contests/past` | 공개 | 마감 목록, 최근 마감순. `level, category, q, cursor, size` | CT-09 |
 | GET | `/contests/{id}` | 공개 | 상세(일정, 링크, 분류, 대상, 계산된 상태·D-day) | CT-07 |
 | GET | `/categories` | 공개 | 분야 트리 | CT-03 |
 | GET | `/contests/{id}/series-history` | 공개 | 지난 회차 일정 (R3 후보) | CT-11 |
@@ -20,7 +20,7 @@
 | 메서드 | 주소 | 권한 | 설명 | 기능 |
 |---|---|---|---|---|
 | GET | `/festivals` | 공개 | 목록. `sido, sigungu, from, to, cursor, size` | FE-05 |
-| GET | `/festivals/region-counts` | 공개 | `from, to, sido?` → 시도별(또는 해당 시도의 시군구별) 수. 캐시 | FE-01~04 |
+| GET | `/festivals/region-counts` | 공개 | `from, to, sido?` → 시도별(또는 해당 시도의 시군구별) 수, 0인 지역 포함, 시군구 모름은 `unknownCount`. `Cache-Control: max-age=300` | FE-01~04 |
 | GET | `/festivals/nearby` | 공개 | `lat, lng, radiusKm, from, to`. 좌표는 요청에만 쓰고 저장·로그 안 함 | FE-06 |
 | GET | `/festivals/{id}` | 공개 | 상세 | FE-07 |
 | GET | `/regions` | 공개 | 시도·시군구 코드와 이름 | FE-05 |

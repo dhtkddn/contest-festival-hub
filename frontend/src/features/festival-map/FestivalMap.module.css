@@ -1,0 +1,49 @@
+/* 전국 지도 위에 시도 확대 화면을 겹친다. 무대 크기는 전국 지도가 정한다(확대해도 화면이 밀리지 않게) */
+.stage {
+  position: relative;
+}
+
+.stage[data-zoomed] {
+  cursor: zoom-out;
+}
+
+.national {
+  transition: transform 350ms ease-out, opacity 350ms ease-out;
+}
+
+.stage[data-zoomed] .national {
+  transform: scale(0.94);
+  opacity: 0.07;
+  pointer-events: none;
+}
+
+.detail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  transform-origin: var(--ox) var(--oy);
+  animation: zoom-in 350ms ease-out;
+  cursor: default;
+}
+
+.detail > * {
+  width: 100%;
+}
+
+@keyframes zoom-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .national {
+    transition: none;
+  }
+
+  .detail {
+    animation: none;
+  }
+}

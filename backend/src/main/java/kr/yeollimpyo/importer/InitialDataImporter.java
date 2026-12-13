@@ -95,7 +95,7 @@ public class InitialDataImporter {
             }
             if (row.sigunguName() != null && row.sigunguCode() == null) {
                 warnings.add("축제 '" + row.name() + "'의 시군구 '" + row.sigunguName()
-                        + "' 코드는 4단계 시군구 목록에서 채웁니다");
+                        + "'를 시군구 목록에서 찾지 못해 이름만 넣었습니다");
             }
             insertFestival(row);
             festivals++;

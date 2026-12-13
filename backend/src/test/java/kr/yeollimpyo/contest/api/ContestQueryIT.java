@@ -258,6 +258,46 @@ class ContestQueryIT {
         assertThat(mvc.get().uri("/api/v1/contests/999999")).hasStatus(404);
     }
 
+    // ---- 지난 공모전, 공고 달력 ----
+
+    @Test
+    void pastListShowsOnlyClosedMostRecentFirstAcrossPages() {
+        long old = contest(c -> c.end("2026-11-01"));
+        long yesterday = contest(c -> c.end("2026-12-12"));
+        long thisMorning = contest(c -> c.end("2026-12-13").endTime("08:59"));
+        contest(c -> c.end("2026-12-13").endTime("18:00")); // 아직 접수 중
+        contest(c -> c.end("2026-12-10").hidden());
+
+        List<Long> seen = walk("/api/v1/contests/past?size=2", 2);
+
+        assertThat(seen).containsExactly(thisMorning, yesterday, old);
+        JsonNode first = getJson("/api/v1/contests/past").get("items").get(0);
+        assertThat(first.get("status").asString()).isEqualTo("CLOSED");
+    }
+
+    @Test
+    void sortNameClosedIsNotSelectableOnTheMainList() {
+        assertThat(mvc.get().uri("/api/v1/contests?sort=closed")).hasStatus(400);
+    }
+
+    @Test
+    void calendarShowsContestsEndingInThatMonthIncludingClosedOnes() {
+        long closed = contest(c -> c.end("2026-12-01"));
+        long open = contest(c -> c.end("2026-12-31").levels("HIGH"));
+        contest(c -> c.end("2027-01-01"));
+        contest(c -> c.end("2026-11-30"));
+        contest(c -> c.end("2026-12-20").hidden());
+
+        JsonNode body = getJson("/api/v1/contests/calendar?month=2026-12");
+
+        assertThat(body.get("month").asString()).isEqualTo("2026-12");
+        assertThat(ids(body)).containsExactly(closed, open);
+        assertThat(body.get("items").get(0).get("status").asString()).isEqualTo("CLOSED");
+        assertThat(ids(getJson("/api/v1/contests/calendar?month=2026-12&level=HIGH"))).containsExactly(open);
+        assertThat(mvc.get().uri("/api/v1/contests/calendar?month=2026-13")).hasStatus(400);
+        assertThat(mvc.get().uri("/api/v1/contests/calendar")).hasStatus(400);
+    }
+
     // ---- 분야 ----
 
     @Test

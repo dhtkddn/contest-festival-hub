@@ -14,7 +14,8 @@ export function AppliedFilters({ filters, update, onReset }: {
 }) {
   const categories = useQuery(contestQueries.categories())
   if (activeFilterCount(filters) === 0) return null
-  const categoryName = (id: number) => categories.data?.find((c) => c.id === id)?.name ?? '분야'
+  const categoryName = (id: number) =>
+    categories.data?.flatMap((c) => [c, ...c.children]).find((c) => c.id === id)?.name ?? '분야'
 
   const chips: { key: string; label: string; patch: Partial<ContestFilters> }[] = [
     ...filters.level.map((v) => ({ key: `l${v}`, label: SCHOOL_LEVEL_LABEL[v], patch: { level: without(filters.level, v) } })),

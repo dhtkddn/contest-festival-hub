@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/regions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 시도와 시군구
+         * @description 행정표준코드 기준. 시군구는 시·군·자치구 단위(일반구는 시에 묶음).
+         */
+        get: operations["regions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ping": {
         parameters: {
             query?: never;
@@ -12,6 +32,86 @@ export interface paths {
             cookie?: never;
         };
         get: operations["ping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/festivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 축제 목록
+         * @description 기간과 하루라도 겹치는 축제를 시작일 순으로. 기간을 안 주면 진행 중 + 예정.
+         */
+        get: operations["list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/festivals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 축제 상세
+         * @description 끝난 축제도 볼 수 있다. 숨긴 축제는 404.
+         */
+        get: operations["detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/festivals/region-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 지역별 축제 수
+         * @description sido가 없으면 시도별, 있으면 그 시도의 시군구별. 축제가 없는 지역도 0으로 나온다. 기간을 안 주면 오늘 이후 전부.
+         */
+        get: operations["regionCounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/festivals/nearby": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 내 주변 축제
+         * @description 가까운 순 최대 50건. 좌표가 등록된 축제만. 보낸 좌표는 저장하지 않는다.
+         */
+        get: operations["nearby"];
         put?: never;
         post?: never;
         delete?: never;
@@ -31,7 +131,7 @@ export interface paths {
          * 공모전 목록
          * @description 기본은 접수 중 + 접수 예정, 마감 임박순. 필터 값을 여러 개 주면 그중 하나라도 맞는 것.
          */
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -51,7 +151,47 @@ export interface paths {
          * 공모전 상세
          * @description 마감된 공모전도 볼 수 있다. 숨긴 공모전은 404.
          */
-        get: operations["detail"];
+        get: operations["detail_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/past": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 지난 공모전
+         * @description 마감된 공모전을 최근에 마감된 것부터.
+         */
+        get: operations["past"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/contests/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 공고 달력
+         * @description 그 달에 마감하는 공모전 전부(마감된 것 포함). 필터는 목록과 같다.
+         */
+        get: operations["calendar"];
         put?: never;
         post?: never;
         delete?: never;
@@ -81,10 +221,132 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Sido: {
+            code: string;
+            name: string;
+            shortName: string | null;
+            sigungu: components["schemas"]["Sigungu"][];
+        };
+        Sigungu: {
+            code: string;
+            name: string;
+        };
         PingResponse: {
             status: string;
             /** Format: date-time */
             serverTime: string;
+        };
+        FestivalPage: {
+            items: components["schemas"]["FestivalSummary"][];
+            nextCursor: string | null;
+            /** Format: int64 */
+            totalCount: number;
+        };
+        FestivalSummary: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            sidoCode: string;
+            sidoName: string;
+            sigunguCode: string | null;
+            sigunguName: string | null;
+            place: string | null;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string | null;
+            /** @enum {string} */
+            status: "UPCOMING" | "ONGOING" | "ENDED";
+            /** Format: int32 */
+            daysUntilStart: number | null;
+            isSample: boolean;
+        };
+        FestivalDetail: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            sidoCode: string;
+            sidoName: string;
+            sigunguCode: string | null;
+            sigunguName: string | null;
+            place: string | null;
+            roadAddress: string | null;
+            jibunAddress: string | null;
+            latitude: number | null;
+            longitude: number | null;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string | null;
+            /** @enum {string} */
+            status: "UPCOMING" | "ONGOING" | "ENDED";
+            /** Format: int32 */
+            daysUntilStart: number | null;
+            openingHours: string | null;
+            fee: string | null;
+            contact: string | null;
+            organizer: string | null;
+            note: string | null;
+            source: string;
+            sourceUrl: string | null;
+            /** Format: date */
+            lastVerifiedOn: string | null;
+            isSample: boolean;
+            links: components["schemas"]["FestivalLink"][];
+        };
+        FestivalLink: {
+            url: string;
+            /** @enum {string} */
+            kind: "OFFICIAL" | "GOV_LIST" | "TOURISM_ORG" | "AGGREGATOR";
+            primary: boolean;
+            /** Format: date */
+            verifiedOn: string | null;
+        };
+        RegionCount: {
+            code: string;
+            name: string;
+            /** Format: int64 */
+            count: number;
+        };
+        RegionCounts: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string | null;
+            /** @enum {string} */
+            level: "SIDO" | "SIGUNGU";
+            sido: string | null;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            unknownCount: number;
+            regions: components["schemas"]["RegionCount"][];
+        };
+        NearbyFestival: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            sidoCode: string;
+            sidoName: string;
+            sigunguCode: string | null;
+            sigunguName: string | null;
+            place: string | null;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate: string | null;
+            /** @enum {string} */
+            status: "UPCOMING" | "ONGOING" | "ENDED";
+            /** Format: int32 */
+            daysUntilStart: number | null;
+            isSample: boolean;
+            latitude: number;
+            longitude: number;
+            /** Format: double */
+            distanceKm: number;
+        };
+        NearbyFestivals: {
+            items: components["schemas"]["NearbyFestival"][];
         };
         CategoryRef: {
             /** Format: int64 */
@@ -205,6 +467,10 @@ export interface components {
             place: string | null;
             memo: string | null;
         };
+        ContestCalendar: {
+            month: string;
+            items: components["schemas"]["ContestSummary"][];
+        };
         CategoryNode: {
             /** Format: int64 */
             id: number;
@@ -220,6 +486,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    regions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Sido"][];
+                };
+            };
+        };
+    };
     ping: {
         parameters: {
             query?: never;
@@ -241,6 +527,107 @@ export interface operations {
         };
     };
     list: {
+        parameters: {
+            query?: {
+                /** @description 시도 코드 */
+                sido?: string;
+                /** @description 시군구 코드. sido와 함께 */
+                sigungu?: string;
+                from?: string;
+                to?: string;
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FestivalPage"];
+                };
+            };
+        };
+    };
+    detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FestivalDetail"];
+                };
+            };
+        };
+    };
+    regionCounts: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                sido?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RegionCounts"];
+                };
+            };
+        };
+    };
+    nearby: {
+        parameters: {
+            query: {
+                lat: number;
+                lng: number;
+                radiusKm?: number;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NearbyFestivals"];
+                };
+            };
+        };
+    };
+    list_1: {
         parameters: {
             query?: {
                 level?: ("ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL")[];
@@ -277,7 +664,7 @@ export interface operations {
             };
         };
     };
-    detail: {
+    detail_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -295,6 +682,63 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ContestDetail"];
+                };
+            };
+        };
+    };
+    past: {
+        parameters: {
+            query?: {
+                level?: ("ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL")[];
+                category?: number[];
+                q?: string;
+                cursor?: string;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContestPage"];
+                };
+            };
+        };
+    };
+    calendar: {
+        parameters: {
+            query: {
+                /** @description 2027-01 꼴 */
+                month: string;
+                level?: ("ELEMENTARY" | "MIDDLE" | "HIGH" | "UNIVERSITY" | "GENERAL")[];
+                category?: number[];
+                participation?: ("INDIVIDUAL" | "TEAM" | "ORGANIZATION")[];
+                mode?: ("ONLINE" | "OFFLINE" | "HYBRID" | "SUBMISSION")[];
+                hostType?: ("GOV" | "PUBLIC" | "COMPANY" | "UNIVERSITY" | "NONPROFIT")[];
+                noRegionLimit?: boolean;
+                age?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContestCalendar"];
                 };
             };
         };

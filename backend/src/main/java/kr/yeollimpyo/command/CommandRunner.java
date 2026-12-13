@@ -3,6 +3,7 @@ package kr.yeollimpyo.command;
 import java.nio.file.Path;
 import kr.yeollimpyo.importer.ImportReport;
 import kr.yeollimpyo.importer.InitialDataImporter;
+import kr.yeollimpyo.importer.publicdata.PublicFestivalImporter;
 import kr.yeollimpyo.sample.SampleDataService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,13 +28,15 @@ class CommandRunner implements ApplicationRunner {
     private final Environment env;
     private final InitialDataImporter importer;
     private final SampleDataService samples;
+    private final PublicFestivalImporter festivals;
     private final ConfigurableApplicationContext context;
 
     CommandRunner(Environment env, InitialDataImporter importer, SampleDataService samples,
-            ConfigurableApplicationContext context) {
+            PublicFestivalImporter festivals, ConfigurableApplicationContext context) {
         this.env = env;
         this.importer = importer;
         this.samples = samples;
+        this.festivals = festivals;
         this.context = context;
     }
 
@@ -51,10 +54,19 @@ class CommandRunner implements ApplicationRunner {
                 case "generate-samples" -> {
                     int count = env.getProperty("app.samples.count", Integer.class, 200);
                     long seed = env.getProperty("app.samples.seed", Long.class, 42L);
-                    log.info("견본 공모전 {}건 추가", samples.generate(count, seed));
+                    int festivalCount = env.getProperty("app.samples.festivals", Integer.class, 150);
+                    log.info("견본 공모전 {}건, 견본 축제 {}건 추가", samples.generate(count, seed),
+                            samples.generateFestivals(festivalCount, seed));
+                }
+                case "import-festivals" -> {
+                    String file = env.getProperty("app.import.file");
+                    if (file == null || file.isBlank()) {
+                        throw new IllegalArgumentException("--app.import.file=<전국문화축제표준데이터 CSV 경로>가 필요합니다");
+                    }
+                    log.info("공공데이터 축제 가져오기 완료: {}", festivals.importFile(Path.of(file)).summary());
                 }
                 default -> throw new IllegalArgumentException(
-                        "알 수 없는 명령: " + command + " (import-initial, generate-samples)");
+                        "알 수 없는 명령: " + command + " (import-initial, import-festivals, generate-samples)");
             }
         } catch (RuntimeException e) {
             log.error("명령 실패: {}", command, e);

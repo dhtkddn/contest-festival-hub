@@ -35,4 +35,14 @@ describe('목록 필터 ↔ 주소', () => {
   it('필터 개수는 정렬·검색어를 세지 않는다', () => {
     expect(activeFilterCount({ ...EMPTY_FILTERS, level: ['HIGH'], noRegionLimit: true, q: 'x', sort: 'prize' })).toBe(2)
   })
+
+  it('달력 보기와 달을 주소에 담고, 목록 보기에서는 달을 버린다', () => {
+    const f = parseFilters(new URLSearchParams('view=calendar&month=2027-01&level=HIGH'))
+    expect(f.view).toBe('calendar')
+    expect(f.month).toBe('2027-01')
+    expect(toSearchParams(f).toString()).toBe('level=HIGH&view=calendar&month=2027-01')
+    expect(parseFilters(new URLSearchParams('view=calendar&month=2027-13')).month).toBeNull()
+    expect(parseFilters(new URLSearchParams('month=2027-01'))).toMatchObject({ view: 'list', month: null })
+    expect(toSearchParams({ ...f, view: 'list' }).toString()).toBe('level=HIGH')
+  })
 })

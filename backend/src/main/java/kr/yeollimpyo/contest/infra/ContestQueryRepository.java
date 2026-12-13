@@ -21,6 +21,7 @@ import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.core.types.dsl.TimeExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -64,6 +65,14 @@ public class ContestQueryRepository {
     public long count(ContestSearch search, LocalDateTime now) {
         Long n = query.select(contest.id.count()).from(contest).where(filters(search, now)).fetchOne();
         return n == null ? 0 : n;
+    }
+
+    /** 마감일이 [from, to]인 공모전 전부(상태와 관계없이). 공고 달력용(CT-13). */
+    public List<Contest> findEndingBetween(ContestSearch search, LocalDate from, LocalDate to) {
+        return query.selectFrom(contest)
+                .where(conditions(search), contest.applyEndDate.between(from, to))
+                .orderBy(orderBy(ContestSort.DEADLINE))
+                .fetch();
     }
 
     public Optional<Contest> findVisible(long id) {
@@ -122,8 +131,12 @@ public class ContestQueryRepository {
     // ---- 조건 ----
 
     private Predicate filters(ContestSearch s, LocalDateTime now) {
+        return conditions(s).and(statusIn(s, now));
+    }
+
+    /** 상태를 뺀 나머지 조건. 숨긴 공모전은 항상 뺀다. */
+    private BooleanBuilder conditions(ContestSearch s) {
         BooleanBuilder where = new BooleanBuilder(contest.hiddenAt.isNull());
-        where.and(statusIn(s, now));
         if (!s.levels().isEmpty()) {
             where.and(hasRow(contestTarget, contestTarget.contestId, contestTarget.schoolLevel.in(s.levels())));
         }
@@ -189,6 +202,8 @@ public class ContestQueryRepository {
                     contest.applyEndDate.asc(), effectiveEndTime().asc(), contest.id.asc()};
             case LATEST -> new OrderSpecifier<?>[] {contest.createdAt.desc(), contest.id.desc()};
             case PRIZE -> new OrderSpecifier<?>[] {contest.totalPrizeKrw.desc().nullsLast(), contest.id.desc()};
+            case CLOSED -> new OrderSpecifier<?>[] {
+                    contest.applyEndDate.desc(), effectiveEndTime().desc(), contest.id.desc()};
         };
     }
 
@@ -199,6 +214,10 @@ public class ContestQueryRepository {
                     .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().gt(c.endTime())))
                     .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().eq(c.endTime()))
                             .and(contest.id.gt(c.id())));
+            case CLOSED -> contest.applyEndDate.lt(c.endDate())
+                    .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().lt(c.endTime())))
+                    .or(contest.applyEndDate.eq(c.endDate()).and(effectiveEndTime().eq(c.endTime()))
+                            .and(contest.id.lt(c.id())));
             case LATEST -> contest.createdAt.lt(c.createdAt())
                     .or(contest.createdAt.eq(c.createdAt()).and(contest.id.lt(c.id())));
             case PRIZE -> c.prize() == null

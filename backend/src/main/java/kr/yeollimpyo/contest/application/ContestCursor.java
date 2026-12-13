@@ -13,6 +13,7 @@ import kr.yeollimpyo.common.error.BadRequestException;
  *
  * <ul>
  *   <li>DEADLINE: 마감일, 마감 시각(없으면 {@link #END_OF_DAY}), id</li>
+ *   <li>CLOSED: DEADLINE과 같은 키, 순서만 거꾸로</li>
  *   <li>LATEST: 등록 시각, id</li>
  *   <li>PRIZE: 상금(모르면 null), id</li>
  * </ul>
@@ -29,6 +30,10 @@ public record ContestCursor(ContestSort sort, LocalDate endDate, LocalTime endTi
         return new ContestCursor(ContestSort.DEADLINE, endDate, endTime == null ? END_OF_DAY : endTime, null, null, id);
     }
 
+    public static ContestCursor closed(LocalDate endDate, LocalTime endTime, long id) {
+        return new ContestCursor(ContestSort.CLOSED, endDate, endTime == null ? END_OF_DAY : endTime, null, null, id);
+    }
+
     public static ContestCursor latest(LocalDateTime createdAt, long id) {
         return new ContestCursor(ContestSort.LATEST, null, null, createdAt, null, id);
     }
@@ -39,7 +44,7 @@ public record ContestCursor(ContestSort sort, LocalDate endDate, LocalTime endTi
 
     public String encode() {
         String raw = switch (sort) {
-            case DEADLINE -> String.join("|", sort.name(), endDate.toString(), endTime.toString(), Long.toString(id));
+            case DEADLINE, CLOSED -> String.join("|", sort.name(), endDate.toString(), endTime.toString(), Long.toString(id));
             case LATEST -> String.join("|", sort.name(), createdAt.toString(), Long.toString(id));
             case PRIZE -> String.join("|", sort.name(), prize == null ? NONE : prize.toString(), Long.toString(id));
         };
@@ -54,7 +59,7 @@ public record ContestCursor(ContestSort sort, LocalDate endDate, LocalTime endTi
             ContestSort sort = ContestSort.valueOf(p[0]);
             if (sort != expected) throw new BadRequestException("다른 정렬의 cursor입니다. 첫 쪽부터 다시 불러오세요.");
             return switch (sort) {
-                case DEADLINE -> {
+                case DEADLINE, CLOSED -> {
                     expectParts(p, 4);
                     yield new ContestCursor(sort, LocalDate.parse(p[1]), LocalTime.parse(p[2]), null, null, Long.parseLong(p[3]));
                 }

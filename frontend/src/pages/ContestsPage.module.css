@@ -17,35 +17,6 @@
   padding: var(--space-3) var(--space-4) 0;
 }
 
-.search {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-}
-
-.search input {
-  width: 100%;
-  min-height: var(--touch-target);
-  padding: 0 var(--touch-target) 0 var(--space-3);
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius);
-  background: var(--white);
-}
-
-.searchButton {
-  position: absolute;
-  top: 0;
-  right: 0;
-  display: grid;
-  place-items: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
-  border: 0;
-  background: none;
-  color: var(--gray-600);
-  cursor: pointer;
-}
-
 .toolbar {
   display: flex;
   align-items: center;
@@ -94,12 +65,6 @@
   padding: 0 var(--space-4);
 }
 
-.more {
-  display: flex;
-  justify-content: center;
-  padding: var(--space-4);
-}
-
 .sheetFooter {
   display: flex;
   gap: var(--space-2);
@@ -146,4 +111,40 @@
   .searchRow {
     padding-top: 0;
   }
+}
+
+/* 목록 | 달력 */
+.views {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--gray-200);
+}
+
+.views button {
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.views button[aria-pressed='true'] {
+  font-weight: var(--weight-semibold);
+  background: var(--white);
+}
+
+.past {
+  padding: var(--space-6) var(--space-4) 0;
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.past a {
+  display: inline-grid;
+  place-items: center;
+  min-height: var(--touch-target);
+  color: var(--gray-600);
 }
