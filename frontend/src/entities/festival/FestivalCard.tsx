@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { Schemas } from '../../shared/api/client'
 import { Skeleton } from '../../shared/ui/Skeleton'
 import row from '../contest/ContestRow.module.css'
@@ -15,10 +15,11 @@ export function FestivalCard({ festival, currentYear, distanceKm, search = '' }:
   /** 상세에서 돌아올 때 조건이 이어지도록 붙이는 주소 꼬리 */
   search?: string
 }) {
+  const { pathname } = useLocation()
   const badge = festivalBadge(festival.status, festival.daysUntilStart)
   return (
     <li className={row.row}>
-      <Link to={`/festivals/${festival.id}`} state={{ from: search }} className={row.link}>
+      <Link to={`/festivals/${festival.id}`} state={{ from: search, path: pathname }} className={row.link}>
         <div className={`${row.deadline} ${row[festivalTone(festival.status)]}`}>
           <span className={`${row.dday} ${badge.startsWith('D-') ? '' : row.word}`}>{badge}</span>
           {distanceKm != null && <span className={row.date}>{distanceKm < 1 ? '1km 안' : `${distanceKm.toFixed(1)}km`}</span>}

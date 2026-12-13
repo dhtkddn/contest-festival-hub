@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router'
 import { formatDate } from '../entities/contest/labels'
 import { FestivalCard, FestivalCardSkeleton } from '../entities/festival/FestivalCard'
-import { festivalQueries } from '../entities/festival/queries'
+import { type FestivalRange, festivalQueries } from '../entities/festival/queries'
 import { useFestivalFilters } from '../entities/festival/useFestivalFilters'
 import { PeriodPicker } from '../features/festival-filter/PeriodPicker'
 import { FestivalMap } from '../features/festival-map/FestivalMap'
@@ -184,7 +184,7 @@ export function FestivalsPage() {
   )
 }
 
-function rangeText(range: { from: string; to: string | null }, year: number): string {
+function rangeText(range: FestivalRange, year: number): string {
   if (range.to == null) return `${formatDate(range.from, year)}부터 열리는`
   if (range.to === range.from) return `${formatDate(range.from, year)}에 열리는`
   return `${formatDate(range.from, year)} ~ ${formatDate(range.to, year)}에 열리는`

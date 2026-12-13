@@ -66,7 +66,7 @@ public class FestivalQueryRepository {
                 GROUP BY r.code, r.short_name, r.name
                 ORDER BY r.code""".formatted(on.text))
                 .params(on.params)
-                .query((rs, i) -> new RegionCount(rs.getString("code"), rs.getString("name"), rs.getLong("n")))
+                .query(FestivalQueryRepository::regionCount)
                 .list();
     }
 
@@ -81,7 +81,7 @@ public class FestivalQueryRepository {
                 GROUP BY r.code, r.name
                 ORDER BY r.code""".formatted(on.text))
                 .params(on.params)
-                .query((rs, i) -> new RegionCount(rs.getString("code"), rs.getString("name"), rs.getLong("n")))
+                .query(FestivalQueryRepository::regionCount)
                 .list();
     }
 
@@ -90,8 +90,7 @@ public class FestivalQueryRepository {
         Sql where = new Sql(VISIBLE + " AND f.sido_code = ? AND f.sigungu_code IS NULL");
         where.params.add(sido);
         period(where, from, to);
-        return jdbc.sql("SELECT COUNT(*) FROM festival f WHERE " + where.text).params(where.params)
-                .query(Long.class).single();
+        return count(where);
     }
 
     // ---- 목록 ----
@@ -108,9 +107,7 @@ public class FestivalQueryRepository {
     }
 
     public long count(FestivalSearch search) {
-        Sql where = filters(search);
-        return jdbc.sql("SELECT COUNT(*) FROM festival f WHERE " + where.text).params(where.params)
-                .query(Long.class).single();
+        return count(filters(search));
     }
 
     /** 좌표가 네모 범위 안에 있는 축제. 정확한 거리는 호출한 쪽이 잰다. */
@@ -154,6 +151,15 @@ public class FestivalQueryRepository {
     private static void period(Sql sql, LocalDate from, @Nullable LocalDate to) {
         sql.and("COALESCE(f.end_date, f.start_date) >= ?", from);
         if (to != null) sql.and("f.start_date <= ?", to);
+    }
+
+    private long count(Sql where) {
+        return jdbc.sql("SELECT COUNT(*) FROM festival f WHERE " + where.text).params(where.params)
+                .query(Long.class).single();
+    }
+
+    private static RegionCount regionCount(ResultSet rs, int i) throws SQLException {
+        return new RegionCount(rs.getString("code"), rs.getString("name"), rs.getLong("n"));
     }
 
     private static FestivalRow row(ResultSet rs, int i) throws SQLException {

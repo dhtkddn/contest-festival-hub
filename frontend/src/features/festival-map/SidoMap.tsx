@@ -16,13 +16,8 @@ export function SidoMap({ counts, tierOf, onSelect }: {
 }) {
   const [hovered, setHovered] = useState<string | null>(null)
   const raisedShape = SIDO_SHAPES.find((s) => s.code === hovered)
-  const tier = (s: SidoShape) => tierOf(counts.get(s.code) ?? 0)
-  const topProps = (s: SidoShape) => ({
-    count: counts.get(s.code) ?? 0,
-    tier: tier(s),
-    onHover: setHovered,
-    onSelect,
-  })
+  const count = (s: SidoShape) => counts.get(s.code) ?? 0
+  const tier = (s: SidoShape) => tierOf(count(s))
 
   return (
     <div className={styles.stage}>
@@ -46,7 +41,7 @@ export function SidoMap({ counts, tierOf, onSelect }: {
             <path key={s.code} className={styles.side} data-tier={tier(s)} d={s.d} transform={`translate(0 ${DEPTH})`} />
           ))}
         </g>
-        {SIDO_SHAPES.map((s) => <Top key={s.code} shape={s} {...topProps(s)} />)}
+        {SIDO_SHAPES.map((s) => <Top key={s.code} shape={s} count={count(s)} tier={tier(s)} onHover={setHovered} onSelect={onSelect} />)}
 
         {/* 떠오른 조각은 같은 모양을 맨 위에 한 번 더 그린다(누르는 대상은 그대로 두어 클릭이 끊기지 않게) */}
         {raisedShape && (
@@ -61,7 +56,7 @@ export function SidoMap({ counts, tierOf, onSelect }: {
 
         <g className={styles.labels} aria-hidden="true">
           {SIDO_SHAPES.map((s) => (
-            <Label key={s.code} shape={s} count={counts.get(s.code) ?? 0} onDark={tier(s) >= 3} raised={hovered === s.code} />
+            <Label key={s.code} shape={s} count={count(s)} onDark={tier(s) >= 3} raised={hovered === s.code} />
           ))}
           <circle cx={ULLEUNG.dokdo[0]} cy={ULLEUNG.dokdo[1]} r={3} className={styles.dokdo} />
           <text x={ULLEUNG.dokdo[0]} y={ULLEUNG.dokdo[1] + 20} className={styles.islandName} textAnchor="middle">독도</text>

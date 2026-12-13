@@ -21,6 +21,7 @@ import com.querydsl.core.types.dsl.NumberPath;
 import com.querydsl.core.types.dsl.TimeExpression;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -67,7 +68,7 @@ public class ContestQueryRepository {
     }
 
     /** 마감일이 [from, to]인 공모전 전부(상태와 관계없이). 공고 달력용(CT-13). */
-    public List<Contest> findEndingBetween(ContestSearch search, java.time.LocalDate from, java.time.LocalDate to) {
+    public List<Contest> findEndingBetween(ContestSearch search, LocalDate from, LocalDate to) {
         return query.selectFrom(contest)
                 .where(conditions(search), contest.applyEndDate.between(from, to))
                 .orderBy(orderBy(ContestSort.DEADLINE))

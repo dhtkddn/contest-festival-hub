@@ -137,6 +137,28 @@ describe('축제 목록', () => {
   })
 })
 
+describe('축제 상세에서 돌아가기', () => {
+  it('목록에서 들어왔으면 같은 조건의 목록으로 돌아간다', async () => {
+    handler = (url) => {
+      if (url.pathname === '/api/v1/regions') return []
+      if (url.pathname === '/api/v1/festivals') return { items: [festivalDetail], nextCursor: null, totalCount: 1 }
+      return festivalDetail
+    }
+    renderAt('/festivals/list?sido=11')
+
+    await userEvent.click(await screen.findByRole('link', { name: /청계천의 빛/ }))
+
+    expect(await screen.findByRole('link', { name: '축제 목록으로 돌아가기' })).toHaveAttribute('href', '/festivals/list?sido=11')
+  })
+
+  it('주소를 바로 열었으면 지도로 돌아간다', async () => {
+    handler = () => festivalDetail
+    renderAt('/festivals/2')
+
+    expect(await screen.findByRole('link', { name: '축제 지도로 돌아가기' })).toHaveAttribute('href', '/festivals')
+  })
+})
+
 describe('내 주변 축제', () => {
   it('버튼을 누르기 전에는 위치를 묻지 않고, 거절하면 전국 지도로 안내한다', async () => {
     const getCurrentPosition = vi.fn((_ok: PositionCallback, fail: PositionErrorCallback) =>

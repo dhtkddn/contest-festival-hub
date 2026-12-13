@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import kr.yeollimpyo.common.config.AppProperties;
 import kr.yeollimpyo.importer.ContestWriter;
 import kr.yeollimpyo.importer.sheet.ContestRow;
@@ -15,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** 견본 공모전과 견본 축제를 DB에 넣는다. prod에서는 거부한다. import_key가 sample:S1.. 이라 다시 돌려도 중복되지 않는다. */
 @Service
 public class SampleDataService {
+
+    private static final List<String> FESTIVAL_THEMES =
+            List.of("빛", "눈꽃", "겨울", "전통시장", "해맞이", "음악", "책", "봄꽃", "먹거리", "등불");
 
     private final JdbcClient jdbc;
     private final ContestWriter writer;
@@ -57,9 +61,6 @@ public class SampleDataService {
         return inserted;
     }
 
-    private static final List<String> FESTIVAL_THEMES =
-            List.of("빛", "눈꽃", "겨울", "전통시장", "해맞이", "음악", "책", "봄꽃", "먹거리", "등불");
-
     /**
      * 견본 축제. 지도의 색 단계와 시군구 화면을 확인하려고 지역마다 수가 고르지 않게 만든다.
      * 주소·좌표·링크는 만들지 않는다(가짜 값이 진짜처럼 보이면 안 된다). source_key가 sample:F1.. 이라 다시 돌려도 늘지 않는다.
@@ -76,7 +77,7 @@ public class SampleDataService {
                 .list();
         if (all.isEmpty()) throw new IllegalStateException("시군구 목록이 없습니다.");
 
-        java.util.Random r = new java.util.Random(seed);
+        Random r = new Random(seed);
         LocalDate today = LocalDate.now(clock);
         int inserted = 0;
         for (int i = 1; i <= count; i++) {

@@ -1,6 +1,6 @@
 // 카카오맵 JavaScript SDK를 필요할 때만 불러온다(내 주변 화면에서만 쓴다).
 // 문서: https://apis.map.kakao.com/web/documentation/ (autoload=false + kakao.maps.load)
-// 키는 VITE_KAKAO_MAP_KEY(카카오 개발자 콘솔의 JavaScript 키, 사이트 도메인 등록 필요, USER_TODO U3).
+// 키는 VITE_KAKAO_MAP_KEY(카카오 개발자 콘솔의 JavaScript 키, 사이트 도메인 등록 필요, USER_TODO U5).
 
 interface KakaoLatLng { readonly _brand?: 'LatLng' }
 interface KakaoBounds { extend(position: KakaoLatLng): void }

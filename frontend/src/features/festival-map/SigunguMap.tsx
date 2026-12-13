@@ -38,12 +38,14 @@ export function SigunguMap({ sido, sidoName, counts, tierOf, selected, onSelect 
 
   const all = [...data.items, ...data.insets]
   const count = (code: string) => counts.get(code) ?? 0
+  const tier = (code: string) => tierOf(count(code))
+  const toggle = (code: string) => onSelect(selected === code ? null : code)
   const raised = all.find((s) => s.code === (hovered ?? selected))
   const button = (s: { code: string; name: string; d: string }) => (
     <path
       key={s.code}
       className={styles.top}
-      data-tier={tierOf(count(s.code))}
+      data-tier={tier(s.code)}
       data-picked={selected === s.code || undefined}
       d={s.d}
       role="button"
@@ -54,9 +56,9 @@ export function SigunguMap({ sido, sidoName, counts, tierOf, selected, onSelect 
       onMouseLeave={() => setHovered(null)}
       onFocus={() => setHovered(s.code)}
       onBlur={() => setHovered(null)}
-      onClick={(e) => { e.stopPropagation(); onSelect(selected === s.code ? null : s.code) }}
+      onClick={(e) => { e.stopPropagation(); toggle(s.code) }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(selected === s.code ? null : s.code) }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(s.code) }
       }}
     />
   )
@@ -84,15 +86,15 @@ export function SigunguMap({ sido, sidoName, counts, tierOf, selected, onSelect 
         </g>
         <g aria-hidden="true">
           {all.map((s) => (
-            <path key={s.code} className={styles.side} data-tier={tierOf(count(s.code))} d={s.d} transform={`translate(0 ${DEPTH})`} />
+            <path key={s.code} className={styles.side} data-tier={tier(s.code)} d={s.d} transform={`translate(0 ${DEPTH})`} />
           ))}
         </g>
         {all.map(button)}
 
         {raised && (
           <g key={raised.code} className={styles.raised} aria-hidden="true">
-            <path className={styles.side} data-tier={tierOf(count(raised.code))} d={raised.d} transform={`translate(0 ${DEPTH})`} />
-            <path className={styles.top} data-tier={tierOf(count(raised.code))} data-picked={selected === raised.code || undefined} d={raised.d} />
+            <path className={styles.side} data-tier={tier(raised.code)} d={raised.d} transform={`translate(0 ${DEPTH})`} />
+            <path className={styles.top} data-tier={tier(raised.code)} data-picked={selected === raised.code || undefined} d={raised.d} />
           </g>
         )}
 
@@ -103,7 +105,7 @@ export function SigunguMap({ sido, sidoName, counts, tierOf, selected, onSelect 
             const lift = raised?.code === s.code ? -6 : 0
             const small = s.size < 64
             return (
-              <g key={s.code} className={styles.label} data-on-dark={tierOf(count(s.code)) >= 3 || undefined} data-small={small || undefined}
+              <g key={s.code} className={styles.label} data-on-dark={tier(s.code) >= 3 || undefined} data-small={small || undefined}
                 transform={`translate(0 ${lift})`}>
                 <text x={s.label[0]} y={s.label[1] - 2} className={styles.name}>{s.name}</text>
                 <text x={s.label[0]} y={s.label[1] + (small ? 11 : 14)} className={styles.count}>{count(s.code)}</text>

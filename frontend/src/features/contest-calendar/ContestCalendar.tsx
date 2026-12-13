@@ -21,7 +21,8 @@ export function ContestCalendar({ filters, update }: {
   update: (patch: Partial<ContestFilters>) => void
 }) {
   const [today] = useState(() => todayInSeoul())
-  const month = filters.month ?? today.slice(0, 7)
+  const thisMonth = today.slice(0, 7)
+  const month = filters.month ?? thisMonth
   const [picked, setPicked] = useState<string | null>(null)
   const query = useQuery(contestQueries.calendar(filters, month))
   const year = Number(today.slice(0, 4))
@@ -33,15 +34,15 @@ export function ContestCalendar({ filters, update }: {
   for (const c of items) byDay.set(c.applyEndDate, [...(byDay.get(c.applyEndDate) ?? []), c])
   const day = picked?.startsWith(month) ? picked : null
   const shown = day ? byDay.get(day) ?? [] : items
-  const go = (by: number) => { setPicked(null); update({ month: shiftMonth(month, by) }) }
+  const showMonth = (next: string | null) => { setPicked(null); update({ month: next }) }
 
   return (
     <div className={styles.calendar}>
       <div className={styles.nav}>
-        <Button onClick={() => go(-1)} aria-label="이전 달">‹</Button>
+        <Button onClick={() => showMonth(shiftMonth(month, -1))} aria-label="이전 달">‹</Button>
         <h2 className={styles.month} aria-live="polite">{y}년 {m}월</h2>
-        <Button onClick={() => go(1)} aria-label="다음 달">›</Button>
-        {month !== today.slice(0, 7) && <Button variant="text" onClick={() => { setPicked(null); update({ month: null }) }}>이번 달</Button>}
+        <Button onClick={() => showMonth(shiftMonth(month, 1))} aria-label="다음 달">›</Button>
+        {month !== thisMonth && <Button variant="text" onClick={() => showMonth(null)}>이번 달</Button>}
       </div>
 
       {query.isError ? (

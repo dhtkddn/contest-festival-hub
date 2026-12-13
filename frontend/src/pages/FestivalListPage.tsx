@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { FestivalCard, FestivalCardSkeleton } from '../entities/festival/FestivalCard'
+import { EMPTY_FESTIVAL_FILTERS } from '../entities/festival/period'
 import { festivalQueries } from '../entities/festival/queries'
 import { useFestivalFilters } from '../entities/festival/useFestivalFilters'
 import { PeriodPicker } from '../features/festival-filter/PeriodPicker'
@@ -62,7 +63,7 @@ export function FestivalListPage() {
       ) : items.length === 0 ? (
         <StateMessage
           title="이 조건으로 등록된 축제가 없어요"
-          action={narrowed && <Button onClick={() => update({ sido: null, sigungu: null, period: 'all', from: null, to: null })}>전국, 오늘부터 전부 보기</Button>}
+          action={narrowed && <Button onClick={() => update(EMPTY_FESTIVAL_FILTERS)}>전국, 오늘부터 전부 보기</Button>}
         >
           {narrowed ? '기간을 넓히거나 지역을 바꿔 보세요.' : '새 축제가 등록되면 여기에 보여요.'}
         </StateMessage>

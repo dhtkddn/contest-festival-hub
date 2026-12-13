@@ -4,6 +4,20 @@ import type { ContestFilters } from './filters'
 
 const PAGE_SIZE = 20
 
+/** 목록과 달력이 함께 쓰는 필터 값. 빈 값은 주소에 싣지 않는다. */
+function filterQuery(f: ContestFilters) {
+  return {
+    level: f.level.length ? f.level : undefined,
+    category: f.category.length ? f.category : undefined,
+    participation: f.participation.length ? f.participation : undefined,
+    mode: f.mode.length ? f.mode : undefined,
+    hostType: f.hostType.length ? f.hostType : undefined,
+    noRegionLimit: f.noRegionLimit || undefined,
+    age: f.age ?? undefined,
+    q: f.q || undefined,
+  }
+}
+
 export const contestQueries = {
   list: (f: ContestFilters) =>
     infiniteQueryOptions({
@@ -16,14 +30,7 @@ export const contestQueries = {
             signal,
             params: {
               query: {
-                level: f.level.length ? f.level : undefined,
-                category: f.category.length ? f.category : undefined,
-                participation: f.participation.length ? f.participation : undefined,
-                mode: f.mode.length ? f.mode : undefined,
-                hostType: f.hostType.length ? f.hostType : undefined,
-                noRegionLimit: f.noRegionLimit || undefined,
-                age: f.age ?? undefined,
-                q: f.q || undefined,
+                ...filterQuery(f),
                 sort: f.sort,
                 cursor: pageParam,
                 size: PAGE_SIZE,
@@ -45,14 +52,7 @@ export const contestQueries = {
             params: {
               query: {
                 month,
-                level: f.level.length ? f.level : undefined,
-                category: f.category.length ? f.category : undefined,
-                participation: f.participation.length ? f.participation : undefined,
-                mode: f.mode.length ? f.mode : undefined,
-                hostType: f.hostType.length ? f.hostType : undefined,
-                noRegionLimit: f.noRegionLimit || undefined,
-                age: f.age ?? undefined,
-                q: f.q || undefined,
+                ...filterQuery(f),
               },
             },
           }),

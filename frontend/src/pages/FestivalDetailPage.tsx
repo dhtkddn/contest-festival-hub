@@ -45,10 +45,18 @@ export function FestivalDetailPage() {
   return <DetailView f={query.data} />
 }
 
+/** 들어온 화면으로 돌아가는 링크. 주소를 직접 열었으면 지도로 간다. */
+const BACK_LINKS: Record<string, { path: string; label: string }> = {
+  '/festivals': { path: '/festivals', label: '축제 지도로 돌아가기' },
+  '/festivals/list': { path: '/festivals/list', label: '축제 목록으로 돌아가기' },
+  '/festivals/nearby': { path: '/festivals/nearby', label: '내 주변 축제로 돌아가기' },
+}
+
 function DetailView({ f }: { f: Detail }) {
   const year = useCurrentYear()
   // 목록·지도에서 들어왔으면 그 조건으로 돌아간다
-  const from = (useLocation().state as { from?: string } | null)?.from ?? ''
+  const state = useLocation().state as { from?: string; path?: string } | null
+  const back = BACK_LINKS[state?.path ?? ''] ?? BACK_LINKS['/festivals']
   const primary = f.links.find((l) => l.primary) ?? f.links[0]
   const others = f.links.filter((l) => l !== primary)
   const address = f.roadAddress ?? f.jibunAddress
@@ -105,7 +113,7 @@ function DetailView({ f }: { f: Detail }) {
           {f.lastVerifiedOn && `, ${formatDate(f.lastVerifiedOn, year)} 기준`}
         </p>
         <p>날짜와 장소가 바뀌었을 수 있어요. 가기 전에 공식 안내를 꼭 확인하세요.</p>
-        <p><Link to={{ pathname: '/festivals', search: from }} className={styles.back}>축제 지도로 돌아가기</Link></p>
+        <p><Link to={{ pathname: back.path, search: state?.from ?? '' }} className={styles.back}>{back.label}</Link></p>
       </footer>
 
       <div className={styles.cta}>
