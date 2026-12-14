@@ -44,11 +44,11 @@
 - 인스턴스를 만든 뒤 할 일(순서대로)
   1. 공인 IP 붙이기: 인스턴스 > Networking > Attached VNICs > VNIC > IP administration > Edit > Ephemeral public IP (만들 때 스위치가 잠겨 있었다)
   2. 콘솔의 Security List에 80, 443 수신 규칙 추가(`deploy.md` 1번)
-  3. 가비아 DNS 설정에 A 레코드 하나: 호스트 `@` → 서버 IP. `www.yeollimpyo.com`은 아직 받지 않는다(인증서와 Nginx가 `yeollimpyo.com`만 다룬다. `www`를 본 주소로 넘기는 것은 출시 전 할 일로 남김)
+  3. 가비아 DNS 설정에 A 레코드 둘: 호스트 `@` → 서버 IP, 호스트 `www` → 같은 서버 IP. 그리고 `.env`에 `WWW_REDIRECT=true`(`www.yeollimpyo.com`으로 들어와도 `yeollimpyo.com`으로 넘어간다)
   4. 내 컴퓨터에서 `ssh -i <받은 키 파일> ubuntu@<서버 IP>`로 들어가 아래 U11을 순서대로
   5. 메일 서비스(U6)에서 알려 주는 SPF·DKIM 값을 가비아 DNS에 TXT/CNAME 레코드로 추가
   6. 카카오 개발자 콘솔에 `https://yeollimpyo.com` 등록
-- `.env`의 `DOMAIN`은 `yeollimpyo.com`.
+- `.env`의 `DOMAIN`은 `yeollimpyo.com`, `WWW_REDIRECT`는 `true`.
 
 ## U11 서버에서 할 일 (순서대로)
 
@@ -71,7 +71,7 @@ sudo chown -R deploy:deploy /opt/yeollimpyo/repo
 # 3. 값 채우기 (여기부터 deploy 계정)
 cp /opt/yeollimpyo/repo/deploy/compose/.env.prod.example /opt/yeollimpyo/.env
 chmod 600 /opt/yeollimpyo/.env
-nano /opt/yeollimpyo/.env          # DOMAIN, 비밀번호들, AUTH_JWT_SECRET, BACKUP_AGE_RECIPIENT, 메일 값
+nano /opt/yeollimpyo/.env          # DOMAIN, WWW_REDIRECT, 비밀번호들, AUTH_JWT_SECRET, BACKUP_AGE_RECIPIENT, 메일 값
 
 # 4. 인증서
 cd /opt/yeollimpyo/repo
