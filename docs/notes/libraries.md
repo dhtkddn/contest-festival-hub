@@ -102,3 +102,19 @@
 - `EXPLAIN ANALYZE`는 실제로 돌려 본 시간과 행 수를 보여 준다. 어림(rows=)과 실제(actual rows=)가 크게 다르면 통계가 틀렸거나 인덱스 모양이 맞지 않는 것이다.
 - 어떤 문장이 시간을 쓰는지는 `performance_schema.events_statements_summary_by_digest`(문장 모양별 횟수, 합계 시간, 읽은 행 수). 재기 전에 `TRUNCATE`로 비운다.
 - 계산 열: `GENERATED ALWAYS AS (식) STORED`. 인덱스를 걸 수 있고 INSERT에서 값을 주지 않는다. JPA에서는 `@Column(insertable = false, updatable = false)`.
+
+## Micrometer Prometheus, Sentry (9단계)
+
+- `io.micrometer:micrometer-registry-prometheus`를 runtimeOnly로 넣고 `management.endpoints.web.exposure.include`에 `prometheus`를 더하면 `/actuator/prometheus`가 생긴다. p95를 Grafana에서 계산하려면 `management.metrics.distribution.percentiles-histogram.http.server.requests=true`(구간별 수 `_bucket`이 나온다).
+- 수치 이름은 점이 밑줄로 바뀌고 계수기에는 `_total`이 붙는다: `contest.list.cache` → `contest_list_cache_total`. Hikari는 `hikaricp_connections_active` 등.
+- Sentry: Spring Boot 4용은 `io.sentry:sentry-spring-boot-4-starter`(8.68.0 사용. 9.0은 아직 alpha). 자동 설정 전체가 `sentry.dsn`이 있을 때만 켜진다(Context7, sentry-java의 `SentryAutoConfiguration`). `sentry.send-default-pii=false`면 요청자 주소·쿠키·회원 정보를 보내지 않는다. 이 옵션은 다음 큰 버전(9)에서 `dataCollection`으로 바뀐다고 변경 기록에 있다(올릴 때 확인).
+- 빈 DSN(`SENTRY_DSN=`)으로 앱이 뜨는 것은 확인했다. 실제 DSN으로 오류가 가는지는 확인하지 못했다.
+
+## Nginx, certbot (9단계)
+
+- nginx 이미지는 `/etc/nginx/templates/*.template`에서 **정의된 환경 변수만** 바꿔 `conf.d`에 쓴다. `$uri` 같은 nginx 변수는 그대로 남는다. 컨테이너가 만들어질 때만 하므로 reload로는 틀이 다시 읽히지 않는다.
+- `add_header`는 안쪽 블록에 하나라도 있으면 바깥 것이 모두 사라진다. 캐시는 `expires`로 주었다.
+- `ssl_reject_handshake on`(1.19.4 이상): 모르는 이름으로 온 TLS 연결을 인증서 없이 거절한다.
+- upstream의 이름(`api-blue`)은 nginx가 뜨거나 reload 할 때 한 번 찾는다. 그 이름의 컨테이너가 없으면 뜨지 못한다.
+- IPv6가 꺼진 기계에서는 `listen [::]:80`이 있으면 nginx가 뜨지 못한다.
+- certbot의 `live/`, `archive/`는 root만 읽을 수 있게 만들어진다. 다른 계정에서 `[ -f live/…/fullchain.pem ]`은 거짓이 될 수 있다.

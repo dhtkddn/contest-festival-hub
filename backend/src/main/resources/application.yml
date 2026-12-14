@@ -24,6 +24,8 @@ app:
 spring:
   application:
     name: yeollimpyo-api
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:yeollimpyo}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: ${DB_USERNAME:yeollimpyo}
@@ -61,15 +63,35 @@ server:
   error:
     include-stacktrace: never
     include-message: never
+  # 진행 중인 요청을 마치고 내려간다(blue/green 교체 때 끊기지 않게)
+  shutdown: graceful
+  # Nginx 뒤에서 요청자 주소를 X-Forwarded-For에서 읽는다. 운영 Compose에서만 native로 켠다.
+  # 꺼 두면(기본) 헤더를 믿지 않는다: 앞에 프록시가 없는데 켜면 누구나 주소를 속여 횟수 제한을 피할 수 있다
+  forward-headers-strategy: ${SERVER_FORWARD_HEADERS:none}
+
+# 오류 수집(Sentry). DSN이 비어 있으면 꺼진다. 요청자 주소·쿠키·헤더·회원 정보는 보내지 않는다
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${APP_ENVIRONMENT:prod}
+  send-default-pii: false
+  traces-sample-rate: 0
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: warn
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true # Grafana에서 p95를 계산하려면 구간별 수가 필요하다
   health:
     mail:
       enabled: false # 메일 서버가 잠깐 안 돼도 서비스 전체를 비정상으로 보지 않는다
   endpoints:
     web:
       exposure:
-        include: health
+        # 운영 Compose에서 health,prometheus로 준다. Nginx는 /actuator를 밖으로 내보내지 않는다
+        include: ${MANAGEMENT_EXPOSE:health}
   endpoint:
     health:
       show-details: never

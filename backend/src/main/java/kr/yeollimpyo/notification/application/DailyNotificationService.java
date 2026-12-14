@@ -156,7 +156,7 @@ public class DailyNotificationService {
             case "FESTIVAL" -> "/festivals/" + i.candidate().targetId();
             default -> "/me/calendar";
         }).distinct().toList();
-        return paths.size() == 1 ? paths.getFirst() : "/me/calendar";
+        return (paths.size() == 1 ? paths.getFirst() : "/me/calendar") + "?utm_source=notify&utm_medium=push";
     }
 
     /**
@@ -200,7 +200,7 @@ public class DailyNotificationService {
         sb.append('\n').append(heading).append('\n');
         for (Item item : section) {
             sb.append("- ").append(line(item)).append("\n  ").append(props.webBaseUrl()).append(path)
-                    .append(item.candidate().targetId()).append('\n');
+                    .append(item.candidate().targetId()).append("?utm_source=notify&utm_medium=email").append('\n');
         }
     }
 

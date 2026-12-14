@@ -52,7 +52,9 @@ public class UsageEventController {
         /** 첫 방문에서 학교급을 고름. props: level */
         SCHOOL_LEVEL_PICK,
         /** 알림 설정을 바꿈. props: email(on|off), push(on|off) */
-        NOTIFICATION_SETTING
+        NOTIFICATION_SETTING,
+        /** 서비스에 들어옴. props: source(링크의 utm_source. 없으면 none), medium(있을 때만) */
+        LANDING
     }
 
     public record Event(@NotNull Type type, @Nullable @Size(max = MAX_PROPS) Map<String, String> props) {}
@@ -77,6 +79,7 @@ public class UsageEventController {
     public void record(@Valid @RequestBody Batch body, HttpServletRequest request) {
         rateLimiter.check("events-ip", request.getRemoteAddr(), 30, Duration.ofMinutes(1));
         String anonId = uuid(body.anonId());
+        body.events().forEach(UsageEventController::checkLanding);
         List<String> props = body.events().stream().map(e -> props(e.props())).toList(); // 하나라도 잘못되면 아무것도 넣지 않는다
         LocalDateTime now = LocalDateTime.now(clock);
         for (int i = 0; i < props.size(); i++) {
@@ -101,5 +104,18 @@ public class UsageEventController {
             }
         });
         return json.writeValueAsString(props);
+    }
+
+    private static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("[a-z0-9_-]{1,30}");
+
+    /** 들어온 곳 표시는 정해진 글자만 받는다(웹이 그렇게 다듬어 보낸다). 아무 글이나 현황 화면에 쌓이지 않게. */
+    private static void checkLanding(Event event) {
+        if (event.type() != Type.LANDING || event.props() == null) return;
+        for (String key : List.of("source", "medium")) {
+            String value = event.props().get(key);
+            if (value != null && !TAG.matcher(value).matches()) {
+                throw new BadRequestException("들어온 곳 표시 형식이 올바르지 않아요.");
+            }
+        }
     }
 }

@@ -1,0 +1,8 @@
+# 점검용(staging) 덧붙임. .env에 COMPOSE_EXTRA_FILE=docker-compose.staging.yml 을 적으면 함께 읽힌다.
+# 운영과 다른 점: 메일은 밖으로 나가지 않고 가짜 메일함(Mailpit)에 쌓인다. 포트는 .env의 HTTP_PORT, HTTPS_PORT로 바꾼다.
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"

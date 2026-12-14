@@ -59,7 +59,9 @@ public class AdminOpsController {
 
     public record Stats(long members, long verifiedMembers, long bookmarks, long openContests, long upcomingFestivals,
                         long hiddenContests, long hiddenFestivals, long newFeedback, long notificationsSent7d,
-                        long notificationsFailed7d, long deadLinks, Map<String, Long> usageEvents7d) {}
+                        long notificationsFailed7d, long deadLinks, Map<String, Long> usageEvents7d,
+                        long visitors7d, long visitorsTotal, long notificationClicks7d,
+                        Map<String, Long> landingsBySource7d, Map<String, Long> feedbackByStatus) {}
 
     private final InitialDataImporter contestImporter;
     private final PublicFestivalImporter festivalImporter;
@@ -165,6 +167,15 @@ public class AdminOpsController {
         Map<String, Long> usage = new java.util.TreeMap<>();
         jdbc.sql("SELECT type, COUNT(*) AS n FROM usage_event WHERE at >= ? GROUP BY type").param(weekAgo)
                 .query((rs, i) -> usage.put(rs.getString("type"), rs.getLong("n"))).list();
+        // 들어온 곳(링크의 utm_source). 알림 메일·푸시의 링크에는 notify가 붙어 있어 "알림을 눌러 들어온 수"가 된다
+        Map<String, Long> landings = new java.util.TreeMap<>();
+        jdbc.sql("""
+                SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(props, '$.source')), 'none') AS source, COUNT(*) AS n
+                FROM usage_event WHERE type = 'LANDING' AND at >= ? GROUP BY source""").param(weekAgo)
+                .query((rs, i) -> landings.put(rs.getString("source"), rs.getLong("n"))).list();
+        Map<String, Long> feedback = new java.util.TreeMap<>();
+        jdbc.sql("SELECT status, COUNT(*) AS n FROM feedback GROUP BY status")
+                .query((rs, i) -> feedback.put(rs.getString("status"), rs.getLong("n"))).list();
         return new Stats(
                 count("SELECT COUNT(*) FROM member"),
                 count("SELECT COUNT(*) FROM member WHERE email_verified_at IS NOT NULL"),
@@ -184,7 +195,13 @@ public class AdminOpsController {
                              + (SELECT COUNT(*) FROM festival_link l JOIN festival f ON f.id = l.festival_id
                                  WHERE l.fail_count > 0 AND f.hidden_at IS NULL AND COALESCE(f.end_date, f.start_date) >= ?)
                         """, today, today),
-                usage);
+                usage,
+                // 방문자는 "기록을 남긴 브라우저 수"다. 같은 사람이 기기를 바꾸면 둘로 세고, 저장소를 막은 브라우저는 못 센다
+                count("SELECT COUNT(DISTINCT anon_id) FROM usage_event WHERE at >= ?", weekAgo),
+                count("SELECT COUNT(DISTINCT anon_id) FROM usage_event"),
+                landings.getOrDefault("notify", 0L),
+                landings,
+                feedback);
     }
 
     private long count(String sql, Object... params) {

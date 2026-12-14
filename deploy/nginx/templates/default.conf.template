@@ -1,0 +1,119 @@
+# 열림표 Nginx 설정. ${DOMAIN}만 컨테이너가 뜰 때 채워진다(nginx 이미지의 templates 기능).
+# 어느 API(blue/green)와 어느 웹 버전을 가리킬지는 state/ 아래 두 파일에 있고, 배포 스크립트가 바꾼 뒤 reload 한다.
+
+# 한 주소에서 너무 많이 부르면 429. 앱의 횟수 제한(로그인·의견 등)보다 앞에서 거르는 넓은 그물이다.
+limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
+limit_req_status 429;
+
+# 컨테이너가 다시 뜨면 주소가 바뀔 수 있다. 이름을 뜰 때 한 번만 찾으면 옛 주소로 계속 보내 504가 난다
+# (실제로 겪었다: 복구 때 API를 내렸다 올린 뒤). Docker의 DNS에 5초마다 다시 묻는다(upstream.conf의 resolve).
+resolver 127.0.0.11 valid=5s ipv6=off;
+
+upstream api {
+    zone api_upstream 64k;
+    include /etc/nginx/state/upstream.conf;
+    keepalive 16;
+}
+
+# 컨테이너 안에서만 쓰는 상태 확인
+server {
+    listen 127.0.0.1:8081;
+    access_log off;
+    location = /nginx-health { return 200 "ok\n"; }
+}
+
+# 모르는 이름(IP로 직접 접속 등)으로 온 요청은 받지 않는다.
+# IPv6 listen은 두지 않는다: 컨테이너에는 Docker가 IPv4로 넘겨 주고, IPv6가 꺼진 서버에서는 Nginx가 뜨지 못한다
+server {
+    listen 80 default_server;
+    server_name _;
+    return 444;
+}
+server {
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 80;
+    server_name ${DOMAIN};
+
+    # Let's Encrypt가 도메인 주인인지 확인하러 오는 주소
+    location /.well-known/acme-challenge/ { root /var/www/certbot; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${DOMAIN};
+
+    ssl_certificate     /etc/letsencrypt/live/${DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMAIN}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    server_tokens off;
+    client_max_body_size 2m; # 관리자 CSV 등록
+    charset utf-8;
+
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css application/javascript application/json application/manifest+json image/svg+xml text/plain application/xml;
+    gzip_vary on;
+
+    # ---- 보안 헤더(브리프 11절). location 안에서 add_header를 또 쓰면 이 줄들이 사라지므로 쓰지 않는다(캐시는 expires로)
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "geolocation=(self), camera=(), microphone=()" always;
+    # 카카오맵(dapi.kakao.com, daumcdn)만 밖에서 받는다. 지도가 안 뜨면 여기부터 본다(docs/runbook.md)
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://dapi.kakao.com https://*.daumcdn.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.daumcdn.net https://*.kakao.com https://*.kakaocdn.net; font-src 'self'; connect-src 'self' https://dapi.kakao.com https://*.daumcdn.net; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+    # 같은 헤더를 앱도 보내므로 겹치지 않게 앱 것은 지운다
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header Strict-Transport-Security;
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header Referrer-Policy;
+
+    # ---- 앱으로 넘길 때 공통
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    # 요청자 주소는 Nginx가 본 것으로 덮어쓴다. 손님이 보낸 X-Forwarded-For는 믿지 않는다(횟수 제한을 속이지 못하게)
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 30s;
+
+    include /etc/nginx/state/webroot.conf;
+    index index.html;
+
+    # 운영 수치·상태 주소는 밖으로 내보내지 않는다
+    location /actuator { return 404; }
+
+    location /api/ {
+        limit_req zone=api burst=40 nodelay;
+        proxy_pass http://api;
+    }
+
+    # 공유 미리보기: 상세 주소는 앱이 제목·마감일을 채운 HTML을 준다(ADR-0006)
+    location ~ ^/(contests|festivals)/[0-9]+$ { proxy_pass http://api; }
+    location = /sitemap.xml { proxy_pass http://api; }
+    location = /robots.txt { proxy_pass http://api; }
+
+    # 이름에 내용 지문이 들어간 파일은 오래 둔다
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # 그 밖의 주소는 웹 앱이 받는다. index.html은 매번 새로 확인한다(새 버전이 바로 보이게)
+    location / {
+        expires -1;
+        try_files $uri /index.html;
+    }
+}

@@ -92,7 +92,7 @@
 | GET | `/admin/link-checks` | 마지막 점검에서 실패한 링크(연속 실패 많은 순) |
 | GET, PATCH | `/admin/inbox/feedback` | 의견 목록, 처리 상태 변경. 제보·신고함(corrections, reports, suggestions)은 아직 없음 |
 | POST | `/admin/inbox/suggestions/{id}/approve` | 공모전 제보 승인 → 등록 초안 생성 (아직 없음) |
-| GET | `/admin/stats` | 운영 수치 |
+| GET | `/admin/stats` | 운영 수치(회원, 찜, 알림 발송·눌러 들어온 수, 방문자, 의견 상태별 수, 들어온 곳) |
 | GET | `/admin/audit-logs` | 관리자 작업 기록 |
 
 ## 서버가 직접 그리는 주소 (API 아님)

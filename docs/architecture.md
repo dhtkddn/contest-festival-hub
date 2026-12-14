@@ -39,7 +39,7 @@ flowchart TB
     GH -. 이미지 배포 .-> VM
 ```
 
-- 배치(알림 발송, 링크 점검, 통계 집계, 모집 글 자동 닫기)는 API 안의 스케줄러로 돌린다. blue/green 두 인스턴스가 동시에 떠 있을 때 겹치지 않게 ShedLock(Redis 저장소)으로 잠근다.
+- 배치(알림 발송, 링크 점검, 통계 집계, 모집 글 자동 닫기)는 API 안의 스케줄러로 돌린다. blue/green 두 인스턴스가 동시에 떠 있을 때 겹치지 않게 Redis에 먼저 표시한 쪽만 실행한다(`ScheduleLock`, ADR-0026. 처음 계획한 ShedLock은 쓰지 않았다).
 - 관측: Actuator → Prometheus → Grafana. Actuator, Prometheus, Grafana, MySQL, Redis 포트는 외부에 열지 않는다(Grafana는 SSH 터널로 본다).
 
 ## 계층 (백엔드)
@@ -84,7 +84,7 @@ Oracle Cloud Always Free의 Ampere A1은 2026년 6월부터 **2 OCPU, 메모리 
 
 | 구성 요소 | 메모리 상한 | 근거 |
 |---|---|---|
-| API blue | 1.0GB (힙 640MB) | Spring Boot 3, 조회 위주 |
+| API blue | 1.0GB (힙 약 650MB) | Spring Boot 4, 조회 위주 |
 | API green | (1.0GB) | 배포 중에만 뜸. 평소 합계에서 뺌 |
 | MySQL 8 | 1.5GB (buffer pool 768MB) | 공모전 1만 건 + 찜 10만 건 규모에 충분 |
 | Redis | 256MB (maxmemory, allkeys-lru는 캐시 DB만) | |

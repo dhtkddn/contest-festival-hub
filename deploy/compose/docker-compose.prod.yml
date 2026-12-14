@@ -1,0 +1,162 @@
+# 운영(prod)과 점검(staging) 구성. 직접 부르지 말고 deploy/scripts의 스크립트를 쓴다(환경 파일 두 개를 함께 읽어야 한다).
+#   값: $YLP_HOME/.env (비밀 값. 저장소 밖), $YLP_HOME/state/images.env (배포 스크립트가 쓴다)
+# 밖으로 여는 포트는 Nginx의 80, 443뿐이다. Docker가 연 포트는 방화벽(ufw) 규칙을 거치지 않으므로
+# 나머지는 아예 열지 않거나 127.0.0.1에만 연다.
+name: ${COMPOSE_PROJECT_NAME:-yeollimpyo}
+
+x-api: &api
+  restart: unless-stopped
+  depends_on:
+    mysql: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  environment:
+    APP_ENVIRONMENT: ${APP_ENVIRONMENT:-prod}
+    DB_HOST: mysql
+    DB_NAME: ${DB_NAME:-yeollimpyo}
+    DB_USERNAME: ${DB_USERNAME:-yeollimpyo}
+    DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD가 필요합니다}
+    REDIS_HOST: redis
+    AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?AUTH_JWT_SECRET이 필요합니다}
+    AUTH_COOKIE_SECURE: "true"
+    APP_WEB_BASE_URL: https://${DOMAIN:?DOMAIN이 필요합니다}${PUBLIC_PORT_SUFFIX:-}
+    MAIL_HOST: ${MAIL_HOST:-}
+    MAIL_PORT: ${MAIL_PORT:-587}
+    MAIL_USERNAME: ${MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+    MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+    MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+    MAIL_FROM: ${MAIL_FROM:-}
+    # Firebase 서비스 계정 키를 $YLP_HOME/secrets/fcm.json에 두면 여기에 /run/secrets/ylp/fcm.json을 적는다. 비우면 푸시를 보내지 않는다
+    FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
+    SENTRY_DSN: ${SENTRY_DSN:-}
+    MANAGEMENT_EXPOSE: health,prometheus
+    SERVER_FORWARD_HEADERS: native
+  volumes:
+    - ${YLP_HOME:?}/secrets:/run/secrets/ylp:ro
+  healthcheck:
+    # 이미지에 curl이 없어 bash의 /dev/tcp로 확인한다. 준비 상태가 UP이어야 통과
+    test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health/readiness HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q \"\\\"status\\\":\\\"UP\\\"\" <&3'"]
+    interval: 5s
+    timeout: 3s
+    retries: 3
+    start_period: 60s
+  stop_grace_period: 30s
+  mem_limit: ${API_MEM_LIMIT:-1g}
+  logging: &logging
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-yeollimpyo}
+      MYSQL_USER: ${DB_USERNAME:-yeollimpyo}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD가 필요합니다}
+      TZ: Asia/Seoul
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/conf.d:/etc/mysql/conf.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: ${MYSQL_MEM_LIMIT:-2g}
+    logging: *logging
+
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    # 가득 차면 남은 시간이 짧은 것부터 버린다: 목록 캐시(90초)가 먼저 나가고 로그인 토큰(14일)은 남는다(ADR-0025)
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "${REDIS_MAXMEMORY:-256mb}", "--maxmemory-policy", "volatile-ttl"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 384m
+    logging: *logging
+
+  # 둘 중 하나만 손님을 받는다. 배포 때 쉬는 쪽에 새 버전을 띄우고, 확인되면 Nginx가 가리키는 쪽을 바꾼다.
+  api-blue:
+    <<: *api
+    image: ${API_IMAGE_BLUE:-yeollimpyo-api:none}
+    profiles: ["blue"]
+
+  api-green:
+    <<: *api
+    image: ${API_IMAGE_GREEN:-yeollimpyo-api:none}
+    profiles: ["green"]
+
+  nginx:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ../nginx/templates:/etc/nginx/templates:ro
+      - ${YLP_HOME:?}/state/nginx:/etc/nginx/state:ro
+      - ${YLP_HOME:?}/web:/srv/web:ro
+      - ${YLP_HOME:?}/letsencrypt:/etc/letsencrypt:ro
+      - ${YLP_HOME:?}/certbot-www:/var/www/certbot:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/nginx-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    mem_limit: 128m
+    logging: *logging
+
+  # 인증서 발급·갱신 때만 잠깐 돈다(issue-cert.sh, renew-cert.sh)
+  certbot:
+    image: certbot/certbot:v5.11.0
+    profiles: ["tools"]
+    volumes:
+      - ${YLP_HOME:?}/letsencrypt:/etc/letsencrypt
+      - ${YLP_HOME:?}/certbot-www:/var/www/certbot
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    mem_limit: 512m
+    logging: *logging
+
+  # 밖에 열지 않는다. 내 컴퓨터에서 ssh -L 3000:127.0.0.1:3000 으로 본다(docs/deploy.md)
+  grafana:
+    image: grafana/grafana:13.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD가 필요합니다}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    mem_limit: 256m
+    logging: *logging
+
+volumes:
+  mysql-data:
+  redis-data:
+  prometheus-data:
+  grafana-data:

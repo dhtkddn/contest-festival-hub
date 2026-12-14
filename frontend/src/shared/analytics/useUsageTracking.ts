@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
-import { outboundEvent, type Place, routeEvent } from './routeEvents'
+import { landingEvent, outboundEvent, type Place, routeEvent } from './routeEvents'
 import { flush, track } from './track'
 
 /** 화면 이동과 바깥 링크 누름을 기록한다. 화면 틀(Layout)에서 한 번만 쓴다. */
@@ -9,6 +9,8 @@ export function useUsageTracking() {
   const previous = useRef<Place | undefined>(undefined)
 
   useEffect(() => {
+    const landing = landingEvent(previous.current, { pathname, search })
+    if (landing) track(landing.type, landing.props)
     const hit = routeEvent(previous.current, { pathname, search })
     if (hit) track(hit.type, hit.props)
     previous.current = { pathname, search }
