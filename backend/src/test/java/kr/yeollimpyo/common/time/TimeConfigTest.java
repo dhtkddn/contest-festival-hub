@@ -15,7 +15,7 @@ class TimeConfigTest {
 
     static AppProperties props(AppEnvironment env, OffsetDateTime fixed) {
         return new AppProperties("열림표", env, new AppProperties.ClockProperties(fixed), "http://localhost:5173",
-                new AppProperties.AuthProperties("", true), new AppProperties.MailProperties("no-reply@localhost", "열림표"));
+                new AppProperties.AuthProperties("", true), new AppProperties.MailProperties("no-reply@localhost"));
     }
 
     @Test

@@ -21,7 +21,8 @@ public class SmtpMailSender implements MailPort {
 
     @Autowired
     public SmtpMailSender(JavaMailSender sender, AppProperties props) {
-        this(sender, props.mail().from(), props.mail().fromName());
+        // 보내는 사람 이름은 서비스 이름(app.name, 한 곳에서만 정한다)을 쓴다
+        this(sender, props.mail().from(), props.name());
     }
 
     SmtpMailSender(JavaMailSender sender, String from, String fromName) {

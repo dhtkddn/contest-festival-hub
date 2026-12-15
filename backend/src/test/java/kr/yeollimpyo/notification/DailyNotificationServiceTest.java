@@ -37,7 +37,7 @@ class DailyNotificationServiceTest {
     final NotificationRepository repository = mock(NotificationRepository.class);
     final List<String> sentTo = new ArrayList<>();
     final AppProperties props = new AppProperties("열림표", kr.yeollimpyo.common.config.AppEnvironment.LOCAL, null,
-            "http://localhost:5173", new AppProperties.AuthProperties("", true), new AppProperties.MailProperties("a@b", "열림표"));
+            "http://localhost:5173", new AppProperties.AuthProperties("", true), new AppProperties.MailProperties("a@b"));
     final DailyNotificationService service = new DailyNotificationService(repository,
             (to, subject, text) -> sentTo.add(to), new NoopPushSender(),
             new UnsubscribeTokens(new AccessTokens(props)), props);
