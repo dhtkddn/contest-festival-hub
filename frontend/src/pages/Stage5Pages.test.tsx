@@ -144,6 +144,10 @@ describe('가입', () => {
 
     await userEvent.type(await screen.findByLabelText('이메일'), 'parent@example.org')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'long-enough-1')
+    // 확인 칸을 비운 채 지나가기만 했을 때는 아직 다르다고 하지 않는다
+    await userEvent.click(screen.getByLabelText('비밀번호 확인'))
+    await userEvent.tab()
+    expect(screen.queryByText('두 비밀번호가 서로 달라요. 다시 확인해 주세요.')).not.toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('비밀번호 확인'), 'long-enough-2')
     await userEvent.click(screen.getByRole('checkbox', { name: '만 14세 이상이에요.' }))
     await userEvent.click(screen.getByRole('checkbox', { name: '이용약관에 동의해요.' }))
@@ -165,6 +169,13 @@ describe('가입', () => {
     const terms = await screen.findByRole('region', { name: '이용약관 본문' })
     expect(within(terms).getByText(/주최 측의 공식 공지를 확인해 주세요/)).toBeInTheDocument()
     expect(terms).toHaveAttribute('tabindex', '0')
+    // 상자 안의 주소는 새 창으로 열어, 적던 가입 내용이 사라지지 않게 한다
+    const inner = within(terms).getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/'))
+    expect(inner).toHaveLength(2)
+    for (const link of inner) expect(link).toHaveAttribute('target', '_blank')
+    // 상자 제목(h2) 아래에 놓이도록 본문 제목은 한 단계 낮춘다
+    expect(within(terms).getAllByRole('heading', { level: 3 })).toHaveLength(10)
+    expect(within(terms).queryAllByRole('heading', { level: 2 })).toHaveLength(0)
     const privacy = screen.getByRole('region', { name: '개인정보 처리방침 본문' })
     expect(within(privacy).getByText('일본(오사카)')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '이용약관 크게 보기' })).toHaveAttribute('href', '/terms')

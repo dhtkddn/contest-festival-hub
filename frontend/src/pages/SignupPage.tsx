@@ -9,7 +9,7 @@ import { TextField } from '../shared/ui/TextField'
 import styles from './AuthPages.module.css'
 import { PrivacyBody } from './legal/PrivacyBody'
 import { TermsBody } from './legal/TermsBody'
-import legalStyles from './LegalPage.module.css'
+import { LegalEmbedded } from './legal/embedded'
 
 /** 약관 본문을 가입 화면 안에서 바로 읽게 하는 상자. 본문이 길어 상자 안에서만 스크롤한다. */
 function LegalBox({ title, to, checked, onChange, children }: {
@@ -25,8 +25,8 @@ function LegalBox({ title, to, checked, onChange, children }: {
         <h2 className={styles.legalTitle}>{title}</h2>
         <Link to={to} target="_blank" aria-label={`${title} 크게 보기`}>크게 보기</Link>
       </div>
-      <div className={`${styles.legalBody} ${legalStyles.doc}`} role="region" aria-label={`${title} 본문`} tabIndex={0}>
-        {children}
+      <div className={styles.legalBody} role="region" aria-label={`${title} 본문`} tabIndex={0}>
+        <LegalEmbedded value>{children}</LegalEmbedded>
       </div>
       <label className={styles.check}>
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
@@ -44,6 +44,7 @@ export function SignupPage() {
   const [agreedTerms, setAgreedTerms] = useState(false)
   const [agreedPrivacy, setAgreedPrivacy] = useState(false)
   const [touchedAgain, setTouchedAgain] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
   const agreed = agreedTerms && agreedPrivacy
   const [touched, setTouched] = useState(false)
   const signup = useMutation({
@@ -53,7 +54,7 @@ export function SignupPage() {
   const passwordError = touched && password.length < PASSWORD_MIN ? `비밀번호는 ${PASSWORD_MIN}자 이상으로 정해 주세요.` : null
 
   const mismatch = password !== passwordAgain
-  const againError = touchedAgain && mismatch ? '두 비밀번호가 서로 달라요. 다시 확인해 주세요.' : null
+  const againError = (submitted || (touchedAgain && passwordAgain !== '')) && mismatch ? '두 비밀번호가 서로 달라요. 다시 확인해 주세요.' : null
 
   if (signup.isSuccess) {
     return (
@@ -78,7 +79,7 @@ export function SignupPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setTouched(true)
-    setTouchedAgain(true)
+    setSubmitted(true)
     if (password.length < PASSWORD_MIN || mismatch) return
     signup.mutate()
   }

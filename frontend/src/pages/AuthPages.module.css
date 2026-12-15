@@ -100,7 +100,10 @@
 .legalBody {
   /* 본문 안의 가려 둔 표 제목(absolute)이 화면 전체 길이를 늘리지 않게 기준을 여기에 둔다 */
   position: relative;
+  display: flex;
+  flex-direction: column;
   max-height: 200px;
+  line-height: 1.7;
   overflow-y: auto;
   gap: var(--space-4);
   padding: var(--space-3);
