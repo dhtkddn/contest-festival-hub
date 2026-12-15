@@ -1,6 +1,5 @@
-import { Link } from 'react-router'
 import { OPERATOR } from '../../shared/config/operator'
-import { ContactLink, Section } from './parts'
+import { ContactLink, InnerLink, Section } from './parts'
 
 export function TermsBody() {
   return (
@@ -22,7 +21,7 @@ export function TermsBody() {
         <p>
           서비스의 공모전·축제 정보는 주최 기관의 공고와 공공데이터를 옮긴 것입니다. 일정, 자격, 상금은 주최 측 사정으로 바뀔 수 있습니다.{' '}
           <strong>지원하거나 방문하기 전에 반드시 주최 측의 공식 공지를 확인해 주세요.</strong> 서비스는 각 항목에 공식 주소를 함께 보여 줍니다. 틀린 정보를 발견하면{' '}
-          <Link to="/feedback">의견 보내기</Link>로 알려 주세요.
+          <InnerLink to="/feedback">의견 보내기</InnerLink>로 알려 주세요.
         </p>
         <p>
           서비스는 정보를 정확하게 유지하려고 노력하지만, 정보가 틀렸거나 늦게 고쳐져 생긴 손해(마감을 놓친 경우 등)를 책임지기 어렵습니다. 알림은 편의를 위한 것이며 도착을 보장하지 않습니다.
@@ -64,7 +63,7 @@ export function TermsBody() {
 
       <Section title="8. 개인정보">
         <p>
-          개인정보를 다루는 방법은 <Link to="/privacy">개인정보 처리방침</Link>에 따릅니다.
+          개인정보를 다루는 방법은 <InnerLink to="/privacy">개인정보 처리방침</InnerLink>에 따릅니다.
         </p>
       </Section>
 
