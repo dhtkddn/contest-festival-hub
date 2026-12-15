@@ -51,7 +51,8 @@ export function HomePage() {
           currentYear={year}
           empty={<StateMessage title="이번 주 마감하는 공모전이 없어요" action={<Link to={listLink()} className={styles.more}>전체 목록 보기</Link>} />}
         />
-        <ContestSection
+        {/* 위 칸은 건수에 따라 높이가 달라진다. 높이가 정해진 뒤에 아래를 그려야 보이던 내용이 밀리지 않는다 */}
+        {!closing.isPending && <ContestSection
           id="fresh-title"
           title="새로 올라온 공모전"
           moreLink={listLink('latest')}
@@ -59,13 +60,15 @@ export function HomePage() {
           items={fresh}
           currentYear={year}
           empty={<StateMessage title="아직 올라온 공모전이 없어요" />}
-        />
+        />}
       </div>
 
-      <Link to="/festivals" className={styles.festival}>
-        <span className={styles.festivalTitle}>지역 축제 찾기</span>
-        <span className={styles.festivalBody}>지도에서 시도를 눌러 이번 주 열리는 축제를 볼 수 있어요.</span>
-      </Link>
+      {!closing.isPending && (
+        <Link to="/festivals" className={styles.festival}>
+          <span className={styles.festivalTitle}>지역 축제 찾기</span>
+          <span className={styles.festivalBody}>지도에서 시도를 눌러 이번 주 열리는 축제를 볼 수 있어요.</span>
+        </Link>
+      )}
     </div>
   )
 }

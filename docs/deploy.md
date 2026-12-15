@@ -2,7 +2,7 @@
 
 처음 보는 사람이 이 문서만 따라 해서 서버에 올릴 수 있게 쓴다. 구조와 이유는 `decisions/0026-deploy-blue-green.md`, 장애가 났을 때는 `runbook.md`.
 
-**확인한 범위**: 아래 절차의 스크립트는 이 저장소의 작업 환경에서 점검용 구성(staging, 도메인 `localhost`, 직접 만든 인증서)으로 실제로 돌려 봤다. **실제 서버·도메인·Let's Encrypt·GitHub Actions 배포는 아직 한 번도 돌려 보지 못했다.** 돌려 본 것과 못 돌려 본 것은 맨 아래 표에 있다.
+**확인한 범위**: 아래 절차의 스크립트는 이 저장소의 작업 환경에서 점검용 구성(staging, 도메인 `localhost`, 직접 만든 인증서)으로 실제로 돌려 봤다. 2026-12-15에 실제 서버(Oracle Cloud, Ubuntu 24.04 arm64)에서 처음 설정, Let's Encrypt 발급, GitHub Actions 배포, 초기 데이터, 관리자 만들기, 백업을 한 번씩 돌렸다. 갱신·복구 연습·rclone 등은 실제 서버에서 아직이다. 돌려 본 것과 못 돌려 본 것은 맨 아래 표에 있다.
 
 ## 한눈에
 
@@ -240,14 +240,15 @@ deploy/scripts/deploy.sh <이미지>
 | 앱 서버의 주소가 바뀌어도(다시 시작) Nginx가 따라가는지, 앱 서버가 없어도 Nginx가 뜨는지 | 돌려 봄. 주소가 바뀐 뒤 6초 안에 200, 앱 서버 없이 화면 200·API 502, 돌아오면 200 |
 | 틀린 Nginx 설정이 들어왔을 때 | 돌려 봄. 미리 검사해 거절하고 떠 있는 Nginx는 그대로 |
 | 백업 → 확인용 DB로 복구 → 운영 DB로 복구, 틀린 키 거절 | 돌려 봄(`backup-restore-record.md`). 운영 DB로 복구할 때는 먼저 지금 것을 백업하고, 틀린 키면 아무것도 건드리지 않는 것까지 |
-| 서버 명령(`import-initial`, `generate-samples`) | 돌려 봄. `create-admin`은 로컬 실행으로만 확인(6단계), 이 스크립트로는 안 돌려 봄 |
+| 서버 명령(`import-initial`, `generate-samples`) | 돌려 봄. `create-admin`은 로컬 실행으로만 확인(6단계), 실제 서버에서 `app-command.sh`로 `import-initial`과 `create-admin`을 돌림(2026-12-15. 관리자 두 단계 로그인까지 됨) |
 | Nginx: HTTPS, 보안 헤더, 80 → 443, 모르는 이름 거절, `/actuator` 차단, 공유 미리보기, 속인 `X-Forwarded-For` 무시 | 돌려 봄. 실제 브라우저로 화면 9개, 콘솔 오류 0 |
 | Prometheus 수집, Grafana 대시보드의 식 16개 | 돌려 봄(값이 나옴). 5xx·429 비율은 그런 요청이 없어 값 없음 |
 | Redis `maxmemory`, `volatile-ttl` | 설정 적용 확인. 가득 채워 보지는 않음 |
-| `server-init.sh` | 우분투 24.04 컨테이너에서 systemctl·ufw·docker 설치를 흉내로 바꿔 돌려 봄. **실제 서버에서는 안 돌려 봄**(Docker 설치, 방화벽, Oracle Cloud 분기) |
-| Let's Encrypt 발급·갱신 | **안 돌려 봄**. 임시 인증서로 띄우기, 확인용 주소 응답, 발급 실패 때 임시 인증서로 되돌아가기까지만 확인 |
-| GitHub Actions `deploy.yml`(GHCR 올리기, arm64 이미지, SSH 배포) | **안 돌려 봄** |
-| `install-cron.sh`, `check-disk.sh`, rclone 올리기 | **안 돌려 봄**(문법 검사와 shellcheck만) |
+| `server-init.sh` | 우분투 24.04 컨테이너에서 systemctl·ufw·docker 설치를 흉내로 바꿔 돌려 봄. 실제 서버(Oracle Cloud)에서 돌려 봄(2026-12-15. Oracle 분기, 끝까지 감. `deploy` 계정 SSH와 `docker ps` 확인) |
+| Let's Encrypt 발급·갱신 | 발급은 실제 서버에서 돌려 봄(2026-12-15. 본 주소 + www, `WWW_REDIRECT=true`). **갱신(`renew-cert.sh`)은 안 돌려 봄** |
+| GitHub Actions `deploy.yml`(GHCR 올리기, arm64 이미지, SSH 배포) | 돌려 봄(2026-12-15, main `3f058c1`. 두 작업 성공. 패키지를 공개로 바꾸지 않아도 서버가 이미지를 받음) |
+| `install-cron.sh`, `check-disk.sh`, rclone 올리기 | `install-cron.sh`는 사용자가 실제 서버에서 돌렸다고 함(출력은 확인 못 함). 나머지는 **안 돌려 봄** |
+| 실제 서버의 `backup.sh` | 돌려 봄(2026-12-15. 암호화한 파일 1개). 서버의 age 1.1.1은 `age1pq1…` 키를 못 써서 `age-keygen -pq=false`로 만든 키를 넣음. **실제 서버에서 복구는 안 해 봄** |
 | 웹훅 알림 | 작업 환경 안의 받는 쪽으로 글이 깨지지 않고 가는 것만 확인(따옴표·역슬래시 포함). **실제 Discord·Slack 주소로는 안 보내 봄** |
 | 푸시 키 파일을 컨테이너 계정(10001)이 읽는지 | **안 돌려 봄**(권한 설정만 흉내 환경에서 확인) |
 | 카카오맵이 CSP 아래에서 뜨는지 | **안 돌려 봄**(이 환경에서 카카오에 닿지 못함) |
