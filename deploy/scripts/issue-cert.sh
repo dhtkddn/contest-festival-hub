@@ -14,6 +14,7 @@ LIVE="$YLP_HOME/letsencrypt/live/$DOMAIN"
 # WWW_REDIRECT=true면 www.도메인도 인증서에 넣는다(Nginx가 www로 온 손님을 본 주소로 넘긴다).
 # 그 전에 DNS에 www 레코드도 있어야 한다. 없으면 Let's Encrypt가 확인하지 못해 발급 전체가 실패한다
 WITH_WWW="$(env_value WWW_REDIRECT false)"
+case "$WITH_WWW" in true|false) ;; *) die ".env의 WWW_REDIRECT는 true 또는 false여야 합니다(지금: '$WITH_WWW')." ;; esac
 
 self_signed() {
   mkdir -p "$LIVE"
@@ -54,7 +55,7 @@ if [ -f "$LIVE/.temporary" ]; then
 fi
 NAMES=(-d "$DOMAIN")
 [ "$WITH_WWW" = "true" ] && NAMES+=(-d "www.$DOMAIN")
-log "Let's Encrypt에 인증서를 요청합니다: ${NAMES[*]}"
+log "Let's Encrypt에 인증서를 요청합니다: $DOMAIN$([ "$WITH_WWW" = "true" ] && echo ", www.$DOMAIN" || true)"
 # --cert-name을 주면 이미 받은 인증서가 있어도 이름 목록이 달라졌을 때 같은 자리에 새로 받는다(www를 나중에 더할 때)
 if ! compose --profile tools run --rm certbot certonly --webroot -w /var/www/certbot \
     --cert-name "$DOMAIN" "${NAMES[@]}" --email "$EMAIL" --agree-tos --no-eff-email --non-interactive ${CERTBOT_EXTRA_ARGS:-}; then
