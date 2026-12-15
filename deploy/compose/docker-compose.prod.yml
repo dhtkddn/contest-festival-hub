@@ -26,6 +26,7 @@ x-api: &api
     MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
     MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
     MAIL_FROM: ${MAIL_FROM:-}
+    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-열림표}
     # Firebase 서비스 계정 키를 $YLP_HOME/secrets/fcm.json에 두면 여기에 /run/secrets/ylp/fcm.json을 적는다. 비우면 푸시를 보내지 않는다
     FCM_CREDENTIALS_FILE: ${FCM_CREDENTIALS_FILE:-}
     SENTRY_DSN: ${SENTRY_DSN:-}

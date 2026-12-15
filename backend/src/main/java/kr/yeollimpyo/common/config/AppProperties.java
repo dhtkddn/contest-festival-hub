@@ -29,8 +29,11 @@ public record AppProperties(
      */
     public record AuthProperties(@DefaultValue("") String jwtSecret, @DefaultValue("true") boolean cookieSecure) {}
 
-    /** @param from 보내는 사람 주소 */
-    public record MailProperties(@DefaultValue("no-reply@localhost") String from) {}
+    /**
+     * @param from 보내는 사람 주소
+     * @param fromName 메일함에 보이는 보내는 사람 이름. 비우면 주소만 보인다
+     */
+    public record MailProperties(@DefaultValue("no-reply@localhost") String from, @DefaultValue("열림표") String fromName) {}
 
     /** @param fixedInstant 설정하면 이 시각에 멈춘 시계를 쓴다. LOCAL에서만 허용 */
     public record ClockProperties(OffsetDateTime fixedInstant) {}

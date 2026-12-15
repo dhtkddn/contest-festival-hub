@@ -54,6 +54,6 @@ class AccessTokensTest {
 
     private static AppProperties props(AppEnvironment env, String secret) {
         return new AppProperties("열림표", env, new AppProperties.ClockProperties(null), "http://localhost:5173",
-                new AppProperties.AuthProperties(secret, true), new AppProperties.MailProperties("no-reply@localhost"));
+                new AppProperties.AuthProperties(secret, true), new AppProperties.MailProperties("no-reply@localhost", "열림표"));
     }
 }

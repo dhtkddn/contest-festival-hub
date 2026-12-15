@@ -42,7 +42,7 @@
 - 사이트가 떠 있다: https://yeollimpyo.com (`www`로 들어와도 넘어간다). main에 합치면 GitHub Actions가 자동으로 배포한다.
 - 끝낸 것: 서버(Oracle Cloud Japan Central, Ubuntu 24.04, A1.Flex 2 OCPU·12GB), 공인 IP, 80·443 열기, 가비아 A 레코드(`@`, `www`), U11의 1~8번(처음 설정, `.env`, 인증서, 첫 배포, 초기 데이터, cron, 관리자), 백업 키와 첫 백업, 카카오 콘솔에 `https://yeollimpyo.com` 등록.
 - 남은 것(출시 전)
-  1. 메일(U6): 가입 → SPF·DKIM 값을 가비아 DNS에 추가 → `.env`의 메일 값 채우기. 지금은 가입 인증 메일이 나가지 않는다
+  1. ~~메일(U6)~~ 끝(2026-12-15): Brevo 무료(하루 300통), 가비아 DNS에 Brevo 확인 값·DKIM 2개·DMARC, `.env`의 메일 값. 가입 인증 메일이 실제로 도착했다. **Brevo의 SMTP 키는 1년 뒤(2027-12-15)에 끝나고, 90일 동안 한 통도 안 보내도 끝난다.** 끝나면 새로 만들어 `.env`의 `MAIL_PASSWORD`를 바꾸고 다시 배포한다
   2. 약관·개인정보 처리방침 초안(`docs/legal/`)의 빈칸 채우고 확인
   3. 실제 축제 CSV를 서버 `/opt/yeollimpyo/import/`에 올리고 `import-festivals`
   4. 실제 주소에서 카카오맵이 뜨는지 보기(`/festivals/nearby`)
