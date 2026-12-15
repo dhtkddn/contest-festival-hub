@@ -37,24 +37,24 @@
 | U20 | GitHub 저장소에 배포용 값 넣기(Secrets 4개, Variables 2개)와 Packages 공개 범위. `deploy.md` 9번 | 첫 배포 날 | 0 | 20분 |
 | U21 | 이용약관과 개인정보 처리방침 글을 정해 주기(지금은 "출시 전에 올라와요" 자리만 있다. 내용은 지어내지 않았다). 수집하는 것: 이메일, 비밀번호(해시), 학교급·관심 분야, 찜, 알림 설정, 기기 푸시 토큰, 개인을 가리키지 않는 사용 기록 | 1차 출시 전 | 0 | 1~2시간 |
 
-## 지금 상태 (2026-12-15)
+## 지금 상태 (2026-12-15 밤)
 
-- 도메인: `yeollimpyo.com`을 가비아에서 샀다(1년). 아직 서버에 연결하지 않았다.
-- 서버: Oracle Cloud 가입 완료. 홈 리전은 Japan Central (Osaka)다(가입 화면에 한국 리전이 없었다). 인스턴스는 "Out of capacity"로 아직 못 만들었다. 설정: Ubuntu 24.04, VM.Standard.A1.Flex 2 OCPU·12GB, 디스크 100GB, 새 VCN과 public subnet.
-- 인스턴스를 만든 뒤 할 일(순서대로)
-  1. 공인 IP 붙이기: 인스턴스 > Networking > Attached VNICs > VNIC > IP administration > Edit > Ephemeral public IP (만들 때 스위치가 잠겨 있었다)
-  2. 콘솔의 Security List에 80, 443 수신 규칙 추가(`deploy.md` 1번)
-  3. 가비아 DNS 설정에 A 레코드 둘: 호스트 `@` → 서버 IP, 호스트 `www` → 같은 서버 IP. 그리고 `.env`에 `WWW_REDIRECT=true`(`www.yeollimpyo.com`으로 들어와도 `yeollimpyo.com`으로 넘어간다)
-  4. 내 컴퓨터에서 `ssh -i <받은 키 파일> ubuntu@<서버 IP>`로 들어가 아래 U11을 순서대로
-  5. 메일 서비스(U6)에서 알려 주는 SPF·DKIM 값을 가비아 DNS에 TXT/CNAME 레코드로 추가
-  6. 카카오 개발자 콘솔에 `https://yeollimpyo.com` 등록
-- `.env`의 `DOMAIN`은 `yeollimpyo.com`, `WWW_REDIRECT`는 `true`.
+- 사이트가 떠 있다: https://yeollimpyo.com (`www`로 들어와도 넘어간다). main에 합치면 GitHub Actions가 자동으로 배포한다.
+- 끝낸 것: 서버(Oracle Cloud Japan Central, Ubuntu 24.04, A1.Flex 2 OCPU·12GB), 공인 IP, 80·443 열기, 가비아 A 레코드(`@`, `www`), U11의 1~8번(처음 설정, `.env`, 인증서, 첫 배포, 초기 데이터, cron, 관리자), 백업 키와 첫 백업, 카카오 콘솔에 `https://yeollimpyo.com` 등록.
+- 남은 것(출시 전)
+  1. 메일(U6): 가입 → SPF·DKIM 값을 가비아 DNS에 추가 → `.env`의 메일 값 채우기. 지금은 가입 인증 메일이 나가지 않는다
+  2. 약관·개인정보 처리방침 초안(`docs/legal/`)의 빈칸 채우고 확인
+  3. 실제 축제 CSV를 서버 `/opt/yeollimpyo/import/`에 올리고 `import-festivals`
+  4. 실제 주소에서 카카오맵이 뜨는지 보기(`/festivals/nearby`)
+  5. 관리자 다시 만들기(`create-admin`에 `--app.admin.reset=true`). 처음 만들 때 화면에 나온 값이 대화에 남았으므로 출시 전에 바꾼다
+- 남은 것(급하지 않음): 모니터링(U19), 서버 밖 백업(rclone), 백업 키 파일을 한 곳 더 복사, 안 쓰는 VCN 2개 지우기, Oracle 요금제와 1달러 예산 알림 확인.
+- 백업 키를 다시 만들 일이 있으면: 내 컴퓨터의 age가 긴 `age1pq1…` 키를 내면 `age-keygen -pq=false -o <파일>`로 만든다(서버의 age 1.1.1은 긴 키를 못 쓴다).
 
 ## U11 서버에서 할 일 (순서대로)
 
-자세한 설명과 막혔을 때 볼 곳은 `deploy.md`(같은 번호). 명령의 `<...>`는 내 값으로 바꾼다. **이 순서는 작업 환경의 점검용 구성에서만 돌려 봤고 실제 서버에서는 처음 돌리는 것이다.** 막히면 화면에 나온 글을 그대로 알려 주면 된다(비밀 값은 빼고).
+자세한 설명과 막혔을 때 볼 곳은 `deploy.md`(같은 번호). 명령의 `<...>`는 내 값으로 바꾼다. **2026-12-15에 실제 서버에서 이 순서로 한 번 돌렸다.** 막히면 화면에 나온 글을 그대로 알려 주면 된다(비밀 값은 빼고).
 
-먼저 되어 있어야 하는 것: U1(서버), U2(도메인. A 레코드를 서버 IP로), U6(메일), U18, U19.
+먼저 되어 있어야 하는 것: U1(서버), U2(도메인. A 레코드를 서버 IP로). U6(메일), U18(서버 밖 백업), U19(감시)는 없어도 사이트는 뜨지만 출시 전에 채운다(2026-12-15에는 이 셋 없이 먼저 올렸다).
 
 ```bash
 # 1. 서버 처음 설정 (서버의 기본 계정에서. Oracle은 ubuntu)
@@ -66,7 +66,7 @@ sudo chown -R deploy:deploy /opt/yeollimpyo/repo
 #    → 창을 닫기 전에 새 창에서 ssh deploy@<서버 IP> 가 되는지 확인
 #    → Oracle Cloud면 콘솔의 Security List에 80, 443 수신 규칙 추가
 
-# 2. (내 컴퓨터) 백업 키 만들기: age-keygen -o yeollimpyo-backup.key  → "Public key" 값을 복사
+# 2. (내 컴퓨터) 백업 키 만들기: age-keygen -pq=false -o yeollimpyo-backup.key  → "Public key" 값을 복사 (옛 판 age는 -pq=false 없이)
 
 # 3. 값 채우기 (여기부터 deploy 계정)
 cp /opt/yeollimpyo/repo/deploy/compose/.env.prod.example /opt/yeollimpyo/.env
