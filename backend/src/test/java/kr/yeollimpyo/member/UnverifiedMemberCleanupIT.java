@@ -60,6 +60,23 @@ class UnverifiedMemberCleanupIT {
     }
 
     @Test
+    void keepsOldUnverifiedMemberWhoStillHoldsUsableLink() {
+        // 7일이 넘었어도 방금 인증 메일을 다시 받았다면 그 링크가 살아 있는 동안은 지우지 않는다
+        long id = member("resent@example.org", NOW.minusDays(10), null);
+        jdbc.sql("INSERT INTO member_token (member_id, purpose, token_hash, expires_at, created_at) VALUES (?, 'EMAIL_VERIFY', 'fresh', ?, ?)")
+                .params(id, NOW.plusHours(20), NOW.minusHours(4)).update();
+        // 이미 쓴 링크나 끝난 링크만 있는 가입은 지운다
+        long used = member("used-link@example.org", NOW.minusDays(10), null);
+        jdbc.sql("INSERT INTO member_token (member_id, purpose, token_hash, expires_at, used_at, created_at) VALUES (?, 'PASSWORD_RESET', 'used', ?, ?, ?)")
+                .params(used, NOW.plusMinutes(20), NOW.minusMinutes(5), NOW.minusMinutes(10)).update();
+
+        assertThat(cleanup.run()).isEqualTo(1);
+
+        assertThat(jdbc.sql("SELECT email FROM member").query(String.class).list())
+                .containsExactly("resent@example.org");
+    }
+
+    @Test
     void runningAgainDeletesNothing() {
         member("old-unverified@example.org", NOW.minusDays(30), null);
 

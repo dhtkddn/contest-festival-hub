@@ -64,11 +64,18 @@ public class MemberRepository {
 
     /**
      * 이메일 인증을 마치지 않은 채 오래된 가입 정보를 지운다. 딸린 설정과 토큰은 외래 키로 함께 지워진다.
+     * 아직 쓸 수 있는 링크(인증·비밀번호 재설정)를 가진 가입은 남긴다. 방금 메일을 다시 받은 사람의 링크가
+     * 죽지 않게 하려는 것이고, 그 링크가 끝난 뒤 다음 실행에서 지워진다.
      *
      * @return 지운 회원 수
      */
-    public int deleteUnverifiedCreatedBefore(LocalDateTime cutoff) {
-        return jdbc.sql("DELETE FROM member WHERE email_verified_at IS NULL AND created_at < ?").param(cutoff).update();
+    public int deleteUnverifiedCreatedBefore(LocalDateTime cutoff, LocalDateTime now) {
+        return jdbc.sql("""
+                DELETE FROM member
+                WHERE email_verified_at IS NULL AND created_at < ?
+                  AND NOT EXISTS (SELECT 1 FROM member_token t
+                                  WHERE t.member_id = member.id AND t.used_at IS NULL AND t.expires_at > ?)
+                """).params(cutoff, now).update();
     }
 
     // ---- 내 정보 ----
