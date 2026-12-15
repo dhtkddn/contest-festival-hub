@@ -66,7 +66,7 @@
   vertical-align: top;
 }
 
-.table th {
+.table thead th {
   background: var(--gray-50);
   font-weight: var(--weight-semibold);
 }
