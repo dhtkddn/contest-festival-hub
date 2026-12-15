@@ -37,6 +37,19 @@
 | U20 | GitHub 저장소에 배포용 값 넣기(Secrets 4개, Variables 2개)와 Packages 공개 범위. `deploy.md` 9번 | 첫 배포 날 | 0 | 20분 |
 | U21 | 이용약관과 개인정보 처리방침 글을 정해 주기(지금은 "출시 전에 올라와요" 자리만 있다. 내용은 지어내지 않았다). 수집하는 것: 이메일, 비밀번호(해시), 학교급·관심 분야, 찜, 알림 설정, 기기 푸시 토큰, 개인을 가리키지 않는 사용 기록 | 1차 출시 전 | 0 | 1~2시간 |
 
+## 지금 상태 (2026-12-15)
+
+- 도메인: `yeollimpyo.com`을 가비아에서 샀다(1년). 아직 서버에 연결하지 않았다.
+- 서버: Oracle Cloud 가입 완료. 홈 리전은 Japan Central (Osaka)다(가입 화면에 한국 리전이 없었다). 인스턴스는 "Out of capacity"로 아직 못 만들었다. 설정: Ubuntu 24.04, VM.Standard.A1.Flex 2 OCPU·12GB, 디스크 100GB, 새 VCN과 public subnet.
+- 인스턴스를 만든 뒤 할 일(순서대로)
+  1. 공인 IP 붙이기: 인스턴스 > Networking > Attached VNICs > VNIC > IP administration > Edit > Ephemeral public IP (만들 때 스위치가 잠겨 있었다)
+  2. 콘솔의 Security List에 80, 443 수신 규칙 추가(`deploy.md` 1번)
+  3. 가비아 DNS 설정에 A 레코드 둘: 호스트 `@` → 서버 IP, 호스트 `www` → 같은 서버 IP. 그리고 `.env`에 `WWW_REDIRECT=true`(`www.yeollimpyo.com`으로 들어와도 `yeollimpyo.com`으로 넘어간다)
+  4. 내 컴퓨터에서 `ssh -i <받은 키 파일> ubuntu@<서버 IP>`로 들어가 아래 U11을 순서대로
+  5. 메일 서비스(U6)에서 알려 주는 SPF·DKIM 값을 가비아 DNS에 TXT/CNAME 레코드로 추가
+  6. 카카오 개발자 콘솔에 `https://yeollimpyo.com` 등록
+- `.env`의 `DOMAIN`은 `yeollimpyo.com`, `WWW_REDIRECT`는 `true`.
+
 ## U11 서버에서 할 일 (순서대로)
 
 자세한 설명과 막혔을 때 볼 곳은 `deploy.md`(같은 번호). 명령의 `<...>`는 내 값으로 바꾼다. **이 순서는 작업 환경의 점검용 구성에서만 돌려 봤고 실제 서버에서는 처음 돌리는 것이다.** 막히면 화면에 나온 글을 그대로 알려 주면 된다(비밀 값은 빼고).
@@ -58,7 +71,7 @@ sudo chown -R deploy:deploy /opt/yeollimpyo/repo
 # 3. 값 채우기 (여기부터 deploy 계정)
 cp /opt/yeollimpyo/repo/deploy/compose/.env.prod.example /opt/yeollimpyo/.env
 chmod 600 /opt/yeollimpyo/.env
-nano /opt/yeollimpyo/.env          # DOMAIN, 비밀번호들, AUTH_JWT_SECRET, BACKUP_AGE_RECIPIENT, 메일 값
+nano /opt/yeollimpyo/.env          # DOMAIN, WWW_REDIRECT, 비밀번호들, AUTH_JWT_SECRET, BACKUP_AGE_RECIPIENT, 메일 값
 
 # 4. 인증서
 cd /opt/yeollimpyo/repo
