@@ -88,7 +88,7 @@ export function PrivacyBody() {
 
       <Section title="8. 개인정보 보호책임자">
         <ul>
-          <li>이름: {OPERATOR.name}</li>
+          <li>담당: {OPERATOR.name}</li>
           <li>연락처: <ContactLink /></li>
         </ul>
         <p>

@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { authApi, PASSWORD_MAX, PASSWORD_MIN } from '../entities/member/api'
 import { GuardianNote } from '../features/auth/GuardianNote'
@@ -7,18 +7,53 @@ import { failureText } from '../shared/api/failureText'
 import { Button } from '../shared/ui/Button'
 import { TextField } from '../shared/ui/TextField'
 import styles from './AuthPages.module.css'
+import { PrivacyBody } from './legal/PrivacyBody'
+import { TermsBody } from './legal/TermsBody'
+import legalStyles from './LegalPage.module.css'
+
+/** 약관 본문을 가입 화면 안에서 바로 읽게 하는 상자. 본문이 길어 상자 안에서만 스크롤한다. */
+function LegalBox({ title, to, checked, onChange, children }: {
+  title: string
+  to: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+  children: ReactNode
+}) {
+  return (
+    <div className={styles.legal}>
+      <div className={styles.legalHead}>
+        <h2 className={styles.legalTitle}>{title}</h2>
+        <Link to={to} target="_blank" aria-label={`${title} 크게 보기`}>크게 보기</Link>
+      </div>
+      <div className={`${styles.legalBody} ${legalStyles.doc}`} role="region" aria-label={`${title} 본문`} tabIndex={0}>
+        {children}
+      </div>
+      <label className={styles.check}>
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <span>{title}에 동의해요.</span>
+      </label>
+    </div>
+  )
+}
 
 export function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [over14, setOver14] = useState(false)
-  const [agreed, setAgreed] = useState(false)
+  const [passwordAgain, setPasswordAgain] = useState('')
+  const [agreedTerms, setAgreedTerms] = useState(false)
+  const [agreedPrivacy, setAgreedPrivacy] = useState(false)
+  const [touchedAgain, setTouchedAgain] = useState(false)
+  const agreed = agreedTerms && agreedPrivacy
   const [touched, setTouched] = useState(false)
   const signup = useMutation({
     mutationFn: () => authApi.signup({ email: email.trim(), password, over14, agreedToTerms: agreed }),
   })
   const resend = useMutation({ mutationFn: () => authApi.resendVerification(email.trim()) })
   const passwordError = touched && password.length < PASSWORD_MIN ? `비밀번호는 ${PASSWORD_MIN}자 이상으로 정해 주세요.` : null
+
+  const mismatch = password !== passwordAgain
+  const againError = touchedAgain && mismatch ? '두 비밀번호가 서로 달라요. 다시 확인해 주세요.' : null
 
   if (signup.isSuccess) {
     return (
@@ -43,7 +78,8 @@ export function SignupPage() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setTouched(true)
-    if (password.length < PASSWORD_MIN) return
+    setTouchedAgain(true)
+    if (password.length < PASSWORD_MIN || mismatch) return
     signup.mutate()
   }
 
@@ -59,6 +95,9 @@ export function SignupPage() {
           <TextField label="비밀번호" type="password" autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={PASSWORD_MAX}
             hint={`${PASSWORD_MIN}자 이상. 다른 곳에서 쓰지 않는 비밀번호를 권해요.`} error={passwordError}
             value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => setTouched(true)} />
+          <TextField label="비밀번호 확인" type="password" autoComplete="new-password" required maxLength={PASSWORD_MAX}
+            hint="같은 비밀번호를 한 번 더 적어 주세요." error={againError}
+            value={passwordAgain} onChange={(e) => setPasswordAgain(e.target.value)} onBlur={() => setTouchedAgain(true)} />
           <div>
             <label className={styles.check}>
               <input type="checkbox" checked={over14} onChange={(e) => setOver14(e.target.checked)} />
@@ -66,14 +105,10 @@ export function SignupPage() {
             </label>
             <GuardianNote />
           </div>
-          <label className={styles.check}>
-            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-            <span>
-              <Link to="/terms" target="_blank">이용약관</Link>과 <Link to="/privacy" target="_blank">개인정보 처리방침</Link>에 동의해요.
-            </span>
-          </label>
+          <LegalBox title="이용약관" to="/terms" checked={agreedTerms} onChange={setAgreedTerms}><TermsBody /></LegalBox>
+          <LegalBox title="개인정보 처리방침" to="/privacy" checked={agreedPrivacy} onChange={setAgreedPrivacy}><PrivacyBody /></LegalBox>
           {signup.isError && <p className={styles.error} role="alert">{failureText(signup.error)}</p>}
-          <Button type="submit" variant="primary" block disabled={signup.isPending || !email || !password || !over14 || !agreed}>
+          <Button type="submit" variant="primary" block disabled={signup.isPending || !email || !password || !passwordAgain || !over14 || !agreed}>
             {signup.isPending ? '가입하는 중' : '가입하고 확인 메일 받기'}
           </Button>
         </form>

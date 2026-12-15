@@ -28,7 +28,7 @@ describe('이용약관·개인정보 처리방침', () => {
     const outsourced = screen.getByRole('table', { name: '맡기는 곳과 나라' })
     expect(within(outsourced).getByText('Brevo')).toBeInTheDocument()
     expect(within(outsourced).getByText('일본(오사카)')).toBeInTheDocument()
-    expect(screen.getByText(`이름: ${OPERATOR.name}`)).toBeInTheDocument()
+    expect(screen.getByText('담당: 열림표 운영자')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: OPERATOR.email })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(9)
   })
@@ -37,6 +37,8 @@ describe('이용약관·개인정보 처리방침', () => {
     const { container } = show(<Page />)
 
     expect(container.textContent).not.toMatch(/[【】]|TODO|초안/)
+    // 운영자 개인의 이름은 싣지 않는다(사용자 결정)
+    expect(container.textContent).toContain('열림표 운영자')
     expect(OPERATOR.email).toMatch(/^[^@\s]+@[^@\s]+\.[^@\s]+$/)
   })
 })

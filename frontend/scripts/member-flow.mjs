@@ -53,9 +53,11 @@ for (const [name, viewport] of [['360', { width: 360, height: 780 }], ['1280', {
 
     await page.goto(`${WEB}/signup`)
     await page.getByLabel('이메일').fill(email)
-    await page.getByLabel('비밀번호').fill(password)
+    await page.getByLabel('비밀번호', { exact: true }).fill(password)
+    await page.getByLabel('비밀번호 확인').fill(password)
     await page.getByRole('checkbox', { name: '만 14세 이상이에요.' }).check()
-    await page.getByRole('checkbox', { name: /동의해요/ }).check()
+    await page.getByRole('checkbox', { name: '이용약관에 동의해요.' }).check()
+    await page.getByRole('checkbox', { name: '개인정보 처리방침에 동의해요.' }).check()
     await shot('signup')
     await page.getByRole('button', { name: '가입하고 확인 메일 받기' }).click()
     await page.getByRole('heading', { name: '메일함을 확인해 주세요' }).waitFor()

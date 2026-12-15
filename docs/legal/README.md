@@ -4,7 +4,8 @@
 
 - 이용약관: `frontend/src/pages/legal/TermsBody.tsx` → `/terms`
 - 개인정보 처리방침: `frontend/src/pages/legal/PrivacyBody.tsx` → `/privacy`
-- 운영자 이름, 문의 주소, 시행일: `frontend/src/shared/config/operator.ts`
+- 운영자 표기, 문의 주소, 시행일: `frontend/src/shared/config/operator.ts`. 운영자 개인의 이름은 싣지 않고 "열림표 운영자"로 적는다(사용자 결정 2026-12-16). 개인정보 보호법 30조는 보호책임자의 성명 대신 담당 부서의 명칭과 연락처를 적는 것도 허용한다. 개인 운영자에게 이 표기가 충분한지는 법률 검토를 받지 않았다
+- 가입 화면(`SignupPage.tsx`)이 같은 본문을 상자 안에 그대로 보여 주고, 약관과 처리방침 동의를 따로 받는다(서버에는 둘 다 동의했을 때만 `agreedToTerms=true`로 간다)
 
 법률 검토를 받은 글이 아니다. 개인정보보호위원회의 "개인정보 처리방침 작성지침"의 항목 순서를 따랐고, 내용은 코드가 실제로 하는 일을 적었다. 이용약관은 정부가 정한 틀 없이 이 서비스에 필요한 것만 썼다(ADR-0027).
 

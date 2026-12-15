@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryRouter } from 'react-router'
@@ -111,7 +111,7 @@ describe('로그인', () => {
 })
 
 describe('가입', () => {
-  it('만 14세 확인과 동의를 해야 보낼 수 있고, 보낸 뒤 메일 안내를 보여 준다', async () => {
+  it('만 14세 확인과 두 가지 동의를 해야 보낼 수 있고, 보낸 뒤 메일 안내를 보여 준다', async () => {
     handler = (c) => c.path === '/api/v1/auth/signup' ? { status: 202 } : undefined
     renderAt('/signup')
 
@@ -119,20 +119,56 @@ describe('가입', () => {
     const submit = screen.getByRole('button', { name: '가입하고 확인 메일 받기' })
     await userEvent.type(screen.getByLabelText('이메일'), 'parent@example.org')
     await userEvent.type(screen.getByLabelText('비밀번호'), 'short')
+    await userEvent.type(screen.getByLabelText('비밀번호 확인'), 'short')
     await userEvent.click(screen.getByRole('checkbox', { name: '만 14세 이상이에요.' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '이용약관에 동의해요.' }))
     expect(submit).toBeDisabled()
-    await userEvent.click(screen.getByRole('checkbox', { name: /동의해요/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '개인정보 처리방침에 동의해요.' }))
 
     await userEvent.click(submit)
     expect(await screen.findByText('비밀번호는 8자 이상으로 정해 주세요.')).toBeInTheDocument()
     expect(called('POST', '/api/v1/auth/signup')).toHaveLength(0)
 
     await userEvent.type(screen.getByLabelText('비밀번호'), '-but-longer')
+    await userEvent.type(screen.getByLabelText('비밀번호 확인'), '-but-longer')
     await userEvent.click(submit)
     expect(await screen.findByRole('heading', { name: '메일함을 확인해 주세요' })).toBeInTheDocument()
     expect(called('POST', '/api/v1/auth/signup')[0].body).toEqual({
       email: 'parent@example.org', password: 'short-but-longer', over14: true, agreedToTerms: true,
     })
+  })
+
+  it('비밀번호 확인이 다르면 알려 주고 보내지 않는다', async () => {
+    handler = (c) => c.path === '/api/v1/auth/signup' ? { status: 202 } : undefined
+    renderAt('/signup')
+
+    await userEvent.type(await screen.findByLabelText('이메일'), 'parent@example.org')
+    await userEvent.type(screen.getByLabelText('비밀번호'), 'long-enough-1')
+    await userEvent.type(screen.getByLabelText('비밀번호 확인'), 'long-enough-2')
+    await userEvent.click(screen.getByRole('checkbox', { name: '만 14세 이상이에요.' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '이용약관에 동의해요.' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: '개인정보 처리방침에 동의해요.' }))
+    await userEvent.click(screen.getByRole('button', { name: '가입하고 확인 메일 받기' }))
+
+    expect(await screen.findByText('두 비밀번호가 서로 달라요. 다시 확인해 주세요.')).toBeInTheDocument()
+    expect(called('POST', '/api/v1/auth/signup')).toHaveLength(0)
+
+    await userEvent.clear(screen.getByLabelText('비밀번호 확인'))
+    await userEvent.type(screen.getByLabelText('비밀번호 확인'), 'long-enough-1')
+    await userEvent.click(screen.getByRole('button', { name: '가입하고 확인 메일 받기' }))
+    expect(await screen.findByRole('heading', { name: '메일함을 확인해 주세요' })).toBeInTheDocument()
+  })
+
+  it('가입 화면 안에서 약관과 처리방침 본문을 스크롤해 읽을 수 있다', async () => {
+    renderAt('/signup')
+
+    const terms = await screen.findByRole('region', { name: '이용약관 본문' })
+    expect(within(terms).getByText(/주최 측의 공식 공지를 확인해 주세요/)).toBeInTheDocument()
+    expect(terms).toHaveAttribute('tabindex', '0')
+    const privacy = screen.getByRole('region', { name: '개인정보 처리방침 본문' })
+    expect(within(privacy).getByText('일본(오사카)')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '이용약관 크게 보기' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: '개인정보 처리방침 크게 보기' })).toHaveAttribute('href', '/privacy')
   })
 })
 
