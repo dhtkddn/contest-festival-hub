@@ -1,6 +1,6 @@
 # 현재 상태
 
-- 현재 단계: **실제 서버에 올라가 있다(2026-12-15 22:35, https://yeollimpyo.com). 1차 출시 준비 마무리 중. 출시일 2026-12-17(목), 웹 먼저.**
+- 현재 단계: **실제 서버에 올라가 있다(2026-12-15 밤, https://yeollimpyo.com). 1차 출시 준비 마무리 중. 출시일 2026-12-17(목), 웹 먼저.**
 - 진행률: 0~6, 8, 9단계 완료 + 7단계 기기 확인은 출시 뒤로 미룸
 - 다음(출시 전): 메일 설정(U6. 지금은 가입 인증 메일이 나가지 않는다), 약관·개인정보 처리방침 초안(`docs/legal/`) 확인 → 화면에 올림, 실제 축제 CSV를 서버에 넣기, 카카오맵이 실제 주소에서 뜨는지 확인, 모니터링(U19), 서버 밖 백업(rclone). 아직 답이 없는 것: 앱 이름표 확정, 공모전을 출시 전에 더 채울지
 - 마지막 갱신: 2026-12-15
@@ -26,7 +26,7 @@
 - 돌리다 찾아 고친 것 7건(지금 쓰는 웹 폴더를 지우던 정리 로직 등): `docs/study/09-deploy.md` 5번.
 - GitHub Actions: `deploy.yml`(이미지를 GHCR에 올리고 SSH로 서버에서 배포. `DEPLOY_ENABLED`가 없으면 아무것도 안 함), CI에 `image (docker build)` 작업.
 - 문서: `docs/deploy.md`, `docs/runbook.md`, `docs/launch-plan.md`(목표 수치, 알릴 곳과 규칙 확인 항목, UTM 규칙, 소개 글 3종), `docs/ops-log.md`, `docs/releases/README.md`, `docs/USER_TODO.md`(서버에서 할 명령 순서, 서버 대안의 공식 사양).
-- **돌려 보지 못한 것**: 실제 서버의 `server-init.sh`(우분투 컨테이너에서 서비스 명령을 흉내로 바꿔서만), Let's Encrypt 발급·갱신, GitHub Actions 배포(GHCR, arm64, SSH), cron 등록, rclone 올리기, 웹훅 알림, CSP 아래 카카오맵, Sentry 전송, 4GB 서버. 표는 `docs/deploy.md` 맨 아래.
+- **9단계 때 돌려 보지 못한 것**(그 뒤 2026-12-15에 실제 서버에서 돌린 것은 위 "실제 서버" 절): rclone 올리기, 웹훅 알림, CSP 아래 카카오맵, Sentry 전송, 인증서 갱신, 4GB 서버. 표는 `docs/deploy.md` 맨 아래.
 
 ### 8단계 (성능, ADR-0025)
 - 부하 시험용 자료 명령 `generate-loadtest`(회원 1만, 찜 10만. 가짜 표시, prod 거부): `LoadTestDataIT` 2개.
