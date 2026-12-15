@@ -62,6 +62,15 @@ public class MemberRepository {
         jdbc.sql("DELETE FROM member WHERE id = ?").param(id).update();
     }
 
+    /**
+     * 이메일 인증을 마치지 않은 채 오래된 가입 정보를 지운다. 딸린 설정과 토큰은 외래 키로 함께 지워진다.
+     *
+     * @return 지운 회원 수
+     */
+    public int deleteUnverifiedCreatedBefore(LocalDateTime cutoff) {
+        return jdbc.sql("DELETE FROM member WHERE email_verified_at IS NULL AND created_at < ?").param(cutoff).update();
+    }
+
     // ---- 내 정보 ----
 
     public @Nullable String schoolLevel(long id) {
